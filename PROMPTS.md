@@ -1744,5 +1744,5 @@
 - **What the AI produced:** Replaced the payment member dropdown with a Student ID input. Added member lookup, verified-member feedback, unmatched-ID feedback, and automatic loading of the matched member's unpaid dues. Kept the existing payment API request fields.
 - **What I changed by hand and why:** I updated the payment form to use Student ID instead of selecting a member from a dropdown. I also updated the related test selectors and changed the unpaid-months helper text to explain that a valid Student ID is required.
 - **How I checked it works:** `npm.cmd test` passed all 5 tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
-- **Commit:** Pending
+- **Commit:** `a36d339`
 
