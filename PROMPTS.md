@@ -1731,3 +1731,18 @@
 - **How I checked it works:** `npm.cmd test` passed all 5 tests, including the 3 payment tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
 - **Commit:** `28b6ec1`
 
+---
+
+### Step 91: Use Student ID to identify payment members
+
+- **Date:** 2026-11-29
+- **Tool:** Codex
+- **Prompt:**
+  ```text
+  Replace the member dropdown in the Record a Payment form with a manual Student ID input. Match the entered Student ID against the loaded member profiles, ignoring case and surrounding spaces. Display the verified member's name and load that member's unpaid monthly dues. Keep sending the verified numeric member_profile_id to the existing payment API. Update the related frontend component tests and helper text.
+  ```
+- **What the AI produced:** Replaced the payment member dropdown with a Student ID input. Added member lookup, verified-member feedback, unmatched-ID feedback, and automatic loading of the matched member's unpaid dues. Kept the existing payment API request fields.
+- **What I changed by hand and why:** I updated the payment form to use Student ID instead of selecting a member from a dropdown. I also updated the related test selectors and changed the unpaid-months helper text to explain that a valid Student ID is required.
+- **How I checked it works:** `npm.cmd test` passed all 5 tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
+- **Commit:** Pending
+

@@ -369,25 +369,34 @@
 
                     <form class="mt-5 grid gap-4 sm:grid-cols-2" @submit.prevent="createPayment">
                         <div class="sm:col-span-2">
-                            <label for="payment-member" class="mb-1 block text-sm font-medium">
-                                Member
+                            <label for="payment-student-id" class="mb-1 block text-sm font-medium">
+                                Student ID
                             </label>
-                            <select
-                                id="payment-member"
-                                v-model="paymentForm.member_profile_id"
+                            <input
+                                id="payment-student-id"
+                                v-model="paymentForm.student_id"
+                                type="text"
                                 required
+                                placeholder="Enter the member's student ID"
                                 class="w-full rounded border border-gray-300 px-3 py-2"
-                                @change="loadMemberUnpaidDues"
+                                @input="findPaymentMember"
                             >
-                                <option value="" disabled>Select a member</option>
-                                <option
-                                    v-for="member in members"
-                                    :key="member.id"
-                                    :value="String(member.id)"
-                                >
-                                    {{ member.full_name }} ({{ member.student_id }})
-                                </option>
-                            </select>
+
+                            <p
+                                v-if="paymentForm.member_profile_id"
+                                class="mt-2 text-sm text-green-700"
+                                role="status"
+                            >
+                                Verified member: {{ paymentMemberName }}
+                            </p>
+
+                            <p
+                                v-else-if="paymentForm.student_id"
+                                class="mt-2 text-sm text-red-700"
+                                role="status"
+                            >
+                                No matching member found. Please check the Student ID.
+                            </p>
                         </div>
 
                         <div class="sm:col-span-2">
@@ -405,7 +414,7 @@
                                 v-else-if="!paymentForm.member_profile_id"
                                 class="text-sm text-gray-500"
                             >
-                                Select a member to see their unpaid months.
+                                Enter a valid Student ID to see the member’s unpaid months.
                             </p>
 
                             <p
@@ -625,9 +634,11 @@ const memberDuesError = ref('');
 const creatingPayment = ref(false);
 const paymentFormError = ref('');
 const paymentFormSuccess = ref('');
+const paymentMemberName = ref('');
 
 const paymentForm = reactive({
     member_profile_id: '',
+    student_id: '',
     amount: '',
     payment_date: new Date().getFullYear()
         + '-'
@@ -836,6 +847,20 @@ async function loadMemberUnpaidDues() {
     } finally {
         memberDuesLoading.value = false;
     }
+}
+
+async function findPaymentMember() {
+    const studentId = paymentForm.student_id.trim().toLowerCase();
+    const member = studentId
+        ? members.value.find(
+            (account) => String(account.student_id ?? '').trim().toLowerCase() === studentId,
+        )
+        : undefined;
+
+    paymentForm.member_profile_id = member ? String(member.id) : '';
+    paymentMemberName.value = member?.full_name ?? '';
+
+    await loadMemberUnpaidDues();
 }
 
 async function loadPayments() {

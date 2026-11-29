@@ -147,7 +147,7 @@ describe('Payment history', () => {
         expect(api.get).toHaveBeenCalledWith('/payments');
         expect(wrapper.text()).toContain('Payment Records');
         expect(wrapper.text()).toContain('Record a Payment');
-        expect(wrapper.find('#payment-member').exists()).toBe(true);
+        expect(wrapper.find('#payment-student-id').exists()).toBe(true);
     });
 
     it('submits a payment with the expected API fields', async () => {
@@ -199,8 +199,10 @@ describe('Payment history', () => {
         const wrapper = mount(App);
         await flushPromises();
 
-        await wrapper.get('#payment-member').setValue('5');
+        await wrapper.get('#payment-student-id').setValue('STU001');
         await flushPromises();
+
+        expect(wrapper.text()).toContain('Verified member: Test Member');
 
         await wrapper.get('#payment-amount').setValue('30');
         await wrapper.get('#payment-method').setValue('cash');
