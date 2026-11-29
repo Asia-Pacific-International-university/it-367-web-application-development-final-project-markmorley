@@ -1789,5 +1789,5 @@
 - **What the AI produced:** Added an announcements section to the Vue frontend connected to `/api/announcements`. All authenticated users can view published announcements. Admins can create, edit, delete, and view drafts and scheduled announcements. Added publication status, author information, pagination, refresh, loading states, and error and success messages. Added seven Vue component tests.
 - **What I changed by hand and why:** I applied the suggested announcements interface, API integration, and tests to the Vue frontend. I did this to let club users read announcements while giving Admins the controls needed to manage club updates.
 - **How I checked it works:** `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully.
-- **Commit:** Pending
+- **Commit:** `8aefb7d`
 
