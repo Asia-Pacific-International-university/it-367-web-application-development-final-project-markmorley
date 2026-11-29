@@ -1774,5 +1774,20 @@
 - **What the AI produced:** Added an authenticated `/api/dashboard` endpoint and a DashboardController. The endpoint returns active member count, allocated dues collected, and outstanding dues. Admins and Treasurers receive club-wide totals; Members receive only their own totals. Connected the Vue dashboard cards to the API and added loading-error handling and logout reset behavior. Added five backend tests and two frontend tests.
 - **What I changed by hand and why:** I applied the suggested dashboard API, Vue integration, and tests to connect the dashboard to real application data.
 - **How I checked it works:** `npm.cmd test` passed all 22 frontend tests. `npm.cmd run build` completed successfully. `php artisan test` passed all 109 backend tests (365 assertions). `vendor\bin\pint --test` passed. `git diff --check` passed.
+- **Commit:** `a4df842`
+
+---
+
+### Step 94: Add announcement management to the Vue frontend
+
+- **Date:** 2026-11-29
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Connect the standalone Vue frontend to the existing Laravel announcements API. Allow all authenticated users to view published announcements. Allow Admins to create, edit, delete, and view draft and scheduled announcements. Treasurers and Members must only see published announcements and must not see announcement management controls. Include announcement pagination, refresh, publication status, author information, and appropriate loading, success, and error messages. Support saving drafts and scheduling announcements for future publication. Add Vue component tests for announcement visibility, Admin management controls, creating, editing, deleting, cancelling deletion, and API errors. Run npm.cmd test and npm.cmd run build.
+  ```
+- **What the AI produced:** Added an announcements section to the Vue frontend connected to `/api/announcements`. All authenticated users can view published announcements. Admins can create, edit, delete, and view drafts and scheduled announcements. Added publication status, author information, pagination, refresh, loading states, and error and success messages. Added seven Vue component tests.
+- **What I changed by hand and why:** I applied the suggested announcements interface, API integration, and tests to the Vue frontend. I did this to let club users read announcements while giving Admins the controls needed to manage club updates.
+- **How I checked it works:** `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully.
 - **Commit:** Pending
 

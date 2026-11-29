@@ -947,3 +947,372 @@ describe('Dashboard summary', () => {
         expect(wrapper.text()).toContain('฿0.00');
     });
 });
+
+describe('Announcements', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+    });
+
+    it('loads and displays published announcements for a member', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 2,
+                            name: 'Test Member',
+                            email: 'member@example.com',
+                            role: 'member',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                return {
+                    data: {
+                        data: [{
+                            id: 1,
+                            title: 'Club Meeting',
+                            message: 'Our next meeting is on Friday.',
+                            published_at: '2026-11-28T10:00:00+07:00',
+                            is_draft: false,
+                            author: { name: 'Admin User' },
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/announcements', {
+            params: { page: 1 },
+        });
+        expect(wrapper.text()).toContain('Club Meeting');
+        expect(wrapper.text()).toContain('Our next meeting is on Friday.');
+        expect(wrapper.find('#announcement-title').exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('Edit Announcement');
+    });
+
+    it('shows announcement management controls to an admin', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            title: 'Draft Notice',
+                            message: 'This is a draft.',
+                            published_at: null,
+                            is_draft: true,
+                            author: { name: 'Admin User' },
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(wrapper.find('#announcement-title').exists()).toBe(true);
+        expect(wrapper.find('#announcement-message').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Draft Notice');
+        expect(wrapper.text()).toContain('Draft');
+        expect(wrapper.text()).toContain('Edit');
+        expect(wrapper.text()).toContain('Delete');
+    });
+
+    it('allows an admin to create an announcement', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            return {
+                data: {
+                    data: [],
+                    meta: { current_page: 1, last_page: 1 },
+                },
+            };
+        });
+
+        api.post.mockResolvedValue({
+            data: {
+                data: {
+                    id: 10,
+                    title: 'New Club Event',
+                    message: 'Join us this Friday.',
+                },
+            },
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        await wrapper.get('#announcement-title').setValue('New Club Event');
+        await wrapper.get('#announcement-message').setValue('Join us this Friday.');
+
+        await wrapper.get('#announcement-title')
+            .element.form
+            .requestSubmit();
+
+        await flushPromises();
+
+        expect(api.post).toHaveBeenCalledWith('/announcements', {
+            title: 'New Club Event',
+            message: 'Join us this Friday.',
+            published_at: null,
+        });
+
+        expect(wrapper.text()).toContain('Announcement created successfully.');
+    });
+
+    it('allows an admin to edit an announcement', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            title: 'Old Announcement',
+                            message: 'Old message.',
+                            published_at: null,
+                            is_draft: true,
+                            author: { name: 'Admin User' },
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        api.put.mockResolvedValue({
+            data: {
+                data: {
+                    id: 5,
+                    title: 'Updated Announcement',
+                    message: 'Updated message.',
+                },
+            },
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const editButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Edit');
+
+        expect(editButton).toBeDefined();
+
+        await editButton.trigger('click');
+
+        expect(wrapper.find('#announcement-title').element.value)
+            .toBe('Old Announcement');
+
+        await wrapper.get('#announcement-title').setValue('Updated Announcement');
+        await wrapper.get('#announcement-message').setValue('Updated message.');
+
+        await wrapper.get('#announcement-title')
+            .element.form
+            .requestSubmit();
+
+        await flushPromises();
+
+        expect(api.put).toHaveBeenCalledWith('/announcements/5', {
+            title: 'Updated Announcement',
+            message: 'Updated message.',
+            published_at: null,
+        });
+
+        expect(wrapper.text()).toContain('Announcement updated successfully.');
+    });
+
+    it('allows an admin to delete an announcement after confirmation', async () => {
+        vi.stubGlobal('confirm', vi.fn(() => true));
+
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            title: 'Announcement to Delete',
+                            message: 'This announcement will be deleted.',
+                            published_at: null,
+                            is_draft: true,
+                            author: { name: 'Admin User' },
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        api.delete.mockResolvedValue({ data: null });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        expect(deleteButton).toBeDefined();
+
+        await deleteButton.trigger('click');
+        await flushPromises();
+
+        expect(window.confirm).toHaveBeenCalledWith(
+            'Are you sure you want to delete "Announcement to Delete"?',
+        );
+        expect(api.delete).toHaveBeenCalledWith('/announcements/5');
+    });
+
+    it('does not delete an announcement when confirmation is cancelled', async () => {
+        vi.stubGlobal('confirm', vi.fn(() => false));
+
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            title: 'Keep This Announcement',
+                            message: 'This should remain.',
+                            published_at: null,
+                            is_draft: true,
+                            author: { name: 'Admin User' },
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        await deleteButton.trigger('click');
+        await flushPromises();
+
+        expect(window.confirm).toHaveBeenCalled();
+        expect(api.delete).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('Keep This Announcement');
+    });
+
+    it('displays an error when announcements cannot be loaded', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 2,
+                            name: 'Test Member',
+                            email: 'member@example.com',
+                            role: 'member',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/announcements') {
+                throw {
+                    response: {
+                        data: {
+                            message: 'Unable to retrieve announcements.',
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(wrapper.text()).toContain(
+            'Unable to retrieve announcements.',
+        );
+    });
+});

@@ -116,6 +116,205 @@
                     <p class="mt-1 text-sm text-gray-500">Role: {{ user.role }}</p>
                 </section>
 
+                <!-- Announcements -->
+                <section
+                    class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                    aria-labelledby="announcements-heading"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="announcements-heading" class="text-xl font-semibold">
+                                Announcements
+                            </h2>
+                            <p class="mt-1 text-sm text-gray-600">
+                                Club news and important updates.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="rounded border border-gray-300 px-3 py-2 text-sm font-medium"
+                            :disabled="announcementsLoading"
+                            @click="loadAnnouncements(announcementCurrentPage)"
+                        >
+                            Refresh
+                        </button>
+                    </div>
+
+                    <!-- Admin announcement form -->
+                    <div
+                        v-if="user.role === 'admin'"
+                        class="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4"
+                    >
+                        <h3 class="font-semibold">
+                            {{ editingAnnouncementId ? 'Edit Announcement' : 'Create Announcement' }}
+                        </h3>
+
+                        <form class="mt-4 space-y-4" @submit.prevent="submitAnnouncement">
+                            <div>
+                                <label for="announcement-title" class="mb-1 block text-sm font-medium">
+                                    Title
+                                </label>
+                                <input
+                                    id="announcement-title"
+                                    v-model.trim="announcementForm.title"
+                                    type="text"
+                                    maxlength="150"
+                                    required
+                                    class="w-full rounded border border-gray-300 px-3 py-2"
+                                >
+                            </div>
+
+                            <div>
+                                <label for="announcement-message" class="mb-1 block text-sm font-medium">
+                                    Message
+                                </label>
+                                <textarea
+                                    id="announcement-message"
+                                    v-model.trim="announcementForm.message"
+                                    maxlength="5000"
+                                    rows="4"
+                                    required
+                                    class="w-full rounded border border-gray-300 px-3 py-2"
+                                ></textarea>
+                            </div>
+
+                            <div>
+                                <label for="announcement-published-at" class="mb-1 block text-sm font-medium">
+                                    Schedule publication (optional)
+                                </label>
+                                <input
+                                    id="announcement-published-at"
+                                    v-model="announcementForm.published_at"
+                                    type="datetime-local"
+                                    class="w-full rounded border border-gray-300 px-3 py-2"
+                                >
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Leave empty to save as a draft. Choose a future date and time to schedule it.
+                                </p>
+                            </div>
+
+                            <p v-if="announcementFormError" role="alert" class="text-sm text-red-700">
+                                {{ announcementFormError }}
+                            </p>
+
+                            <p v-if="announcementFormSuccess" role="status" class="text-sm text-green-700">
+                                {{ announcementFormSuccess }}
+                            </p>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button
+                                    type="submit"
+                                    :disabled="savingAnnouncement"
+                                    class="rounded bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                                >
+                                    {{ savingAnnouncement ? 'Saving...' : 'Save Announcement' }}
+                                </button>
+
+                                <button
+                                    v-if="editingAnnouncementId"
+                                    type="button"
+                                    class="rounded border border-gray-300 px-4 py-2 text-sm"
+                                    @click="cancelEditingAnnouncement"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <p v-if="announcementsError" role="alert" class="mt-4 text-sm text-red-700">
+                        {{ announcementsError }}
+                    </p>
+
+                    <p v-if="announcementsLoading" class="mt-4 text-sm text-gray-600">
+                        Loading announcements...
+                    </p>
+
+                    <div v-else-if="announcements.length" class="mt-6 space-y-4">
+                        <article
+                            v-for="announcement in announcements"
+                            :key="announcement.id"
+                            class="rounded-lg border border-gray-200 p-4"
+                        >
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <h3 class="font-semibold">{{ announcement.title }}</h3>
+                                    <p class="mt-1 text-xs text-gray-500">
+                                        By {{ announcement.author?.name ?? 'Club Admin' }}
+                                        <span aria-hidden="true"> · </span>
+                                        {{ formatAnnouncementDate(announcement.published_at) }}
+                                    </p>
+                                </div>
+
+                                <span
+                                    v-if="user.role === 'admin'"
+                                    class="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700"
+                                >
+                                    {{ announcementStatus(announcement) }}
+                                </span>
+                            </div>
+
+                            <p class="mt-3 whitespace-pre-line text-sm text-gray-700">
+                                {{ announcement.message }}
+                            </p>
+
+                            <div v-if="user.role === 'admin'" class="mt-4 flex gap-2">
+                                <button
+                                    type="button"
+                                    class="rounded border border-gray-300 px-3 py-1.5 text-sm"
+                                    @click="startEditingAnnouncement(announcement)"
+                                >
+                                    Edit
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700"
+                                    :disabled="deletingAnnouncementId === announcement.id"
+                                    @click="deleteAnnouncement(announcement)"
+                                >
+                                    {{ deletingAnnouncementId === announcement.id ? 'Deleting...' : 'Delete' }}
+                                </button>
+                            </div>
+                        </article>
+                    </div>
+
+                    <p
+                        v-else-if="!announcementsLoading && !announcementsError"
+                        class="mt-4 text-sm text-gray-600"
+                    >
+                        No announcements are available.
+                    </p>
+
+                    <div
+                        v-if="announcementLastPage > 1"
+                        class="mt-6 flex items-center justify-between"
+                    >
+                        <button
+                            type="button"
+                            class="rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-40"
+                            :disabled="announcementCurrentPage <= 1 || announcementsLoading"
+                            @click="loadAnnouncements(announcementCurrentPage - 1)"
+                        >
+                            Previous
+                        </button>
+
+                        <span class="text-sm text-gray-600">
+                            Page {{ announcementCurrentPage }} of {{ announcementLastPage }}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-40"
+                            :disabled="announcementCurrentPage >= announcementLastPage || announcementsLoading"
+                            @click="loadAnnouncements(announcementCurrentPage + 1)"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </section>
+
                 <section
                     v-if="canManageMembers"
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
@@ -940,6 +1139,23 @@ const user = ref(null);
 const members = ref([]);
 const monthlyDues = ref([]);
 const payments = ref([]);
+const announcements = ref([]);
+const announcementsLoading = ref(false);
+const announcementsError = ref('');
+const announcementCurrentPage = ref(1);
+const announcementLastPage = ref(1);
+
+const savingAnnouncement = ref(false);
+const deletingAnnouncementId = ref(null);
+const editingAnnouncementId = ref(null);
+const announcementFormError = ref('');
+const announcementFormSuccess = ref('');
+
+const announcementForm = reactive({
+    title: '',
+    message: '',
+    published_at: '',
+});
 const dashboardSummary = ref({
     members_count: 0,
     dues_collected: '0.00',
@@ -1075,6 +1291,150 @@ async function loadDashboard() {
     }
 }
 
+async function loadAnnouncements(page = 1) {
+    announcementsLoading.value = true;
+    announcementsError.value = '';
+
+    try {
+        const response = await api.get('/announcements', {
+            params: { page },
+        });
+
+        announcements.value = response.data.data;
+        announcementCurrentPage.value =
+            response.data.meta?.current_page ?? page;
+        announcementLastPage.value =
+            response.data.meta?.last_page ?? 1;
+    } catch (error) {
+        announcementsError.value =
+            error.response?.data?.message ??
+            'Unable to load announcements. Please try again.';
+    } finally {
+        announcementsLoading.value = false;
+    }
+}
+
+function announcementStatus(announcement) {
+    if (!announcement.published_at) {
+        return 'Draft';
+    }
+
+    return announcement.is_draft ? 'Scheduled' : 'Published';
+}
+
+function formatAnnouncementDate(publishedAt) {
+    if (!publishedAt) {
+        return 'Not published';
+    }
+
+    return new Date(publishedAt).toLocaleString('en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
+}
+
+function resetAnnouncementForm() {
+    announcementForm.title = '';
+    announcementForm.message = '';
+    announcementForm.published_at = '';
+    announcementFormError.value = '';
+}
+
+function cancelEditingAnnouncement() {
+    editingAnnouncementId.value = null;
+    resetAnnouncementForm();
+    announcementFormSuccess.value = '';
+}
+
+function startEditingAnnouncement(announcement) {
+    editingAnnouncementId.value = announcement.id;
+    announcementForm.title = announcement.title;
+    announcementForm.message = announcement.message;
+    announcementForm.published_at = announcement.published_at
+        ? toDateTimeLocal(announcement.published_at)
+        : '';
+
+    announcementFormError.value = '';
+    announcementFormSuccess.value = '';
+}
+
+function toDateTimeLocal(value) {
+    const date = new Date(value);
+    const offset = date.getTimezoneOffset();
+
+    return new Date(date.getTime() - offset * 60000)
+        .toISOString()
+        .slice(0, 16);
+}
+
+async function submitAnnouncement() {
+    savingAnnouncement.value = true;
+    announcementFormError.value = '';
+    announcementFormSuccess.value = '';
+
+    const isEditing = editingAnnouncementId.value !== null;
+
+    const payload = {
+        title: announcementForm.title,
+        message: announcementForm.message,
+        published_at: announcementForm.published_at || null,
+    };
+
+    try {
+        if (isEditing) {
+            await api.put(
+                `/announcements/${editingAnnouncementId.value}`,
+                payload,
+            );
+        } else {
+            await api.post('/announcements', payload);
+        }
+
+        announcementFormSuccess.value = isEditing
+            ? 'Announcement updated successfully.'
+            : 'Announcement created successfully.';
+
+        editingAnnouncementId.value = null;
+        resetAnnouncementForm();
+
+        await loadAnnouncements(
+            isEditing ? announcementCurrentPage.value : 1,
+        );
+    } catch (error) {
+        announcementFormError.value =
+            Object.values(error.response?.data?.errors ?? {}).flat()[0] ??
+            error.response?.data?.message ??
+            'Unable to save the announcement. Please try again.';
+    } finally {
+        savingAnnouncement.value = false;
+    }
+}
+
+async function deleteAnnouncement(announcement) {
+    const confirmed = window.confirm(
+        `Are you sure you want to delete "${announcement.title}"?`,
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deletingAnnouncementId.value = announcement.id;
+    announcementsError.value = '';
+
+    try {
+        await api.delete(`/announcements/${announcement.id}`);
+
+        await loadAnnouncements(announcementCurrentPage.value);
+    } catch (error) {
+        announcementsError.value =
+            error.response?.data?.message ??
+            'Unable to delete the announcement. Please try again.';
+    } finally {
+        deletingAnnouncementId.value = null;
+    }
+}
+
 function clearForm() {
     form.name = '';
     form.email = '';
@@ -1107,6 +1467,7 @@ async function submitAuth() {
             loadMonthlyDues(),
             loadPayments(),
             loadDashboard(),
+            loadAnnouncements(),
         ]);
 
         clearForm();
@@ -1135,6 +1496,17 @@ async function logout() {
         outstanding_dues: '0.00',
     };
     dashboardError.value = '';
+    announcements.value = [];
+    announcementsLoading.value = false;
+    announcementsError.value = '';
+    announcementCurrentPage.value = 1;
+    announcementLastPage.value = 1;
+
+    editingAnnouncementId.value = null;
+    deletingAnnouncementId.value = null;
+    savingAnnouncement.value = false;
+    announcementFormSuccess.value = '';
+    resetAnnouncementForm();
     isRegistering.value = false;
     clearForm();
 }
@@ -1507,6 +1879,7 @@ onMounted(async () => {
             loadMonthlyDues(),
             loadPayments(),
             loadDashboard(),
+            loadAnnouncements(),
         ]);
     } catch {
         sessionStorage.removeItem('auth_token');
