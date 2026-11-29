@@ -1685,3 +1685,34 @@
 - **How I checked it works:** `npm.cmd install` completed (npm reported five moderate audit findings and an unapproved esbuild install script). `npm.cmd test` passed 2 tests. `npm.cmd run build` completed successfully.
 - **Commit:** `e8715f9`
 
+
+---
+
+### Step 88: Add an officer members list to the Vue frontend
+
+- **Date:** 2026-11-29
+- **Tool:** Codex
+- **Prompt:**
+  ```text
+  In frontend/src/App.vue, add the Members section after the welcome section in the authenticated template. Include the member loading and empty states, and verify the saved code with Select-String for loadMembers, membersLoading, and “No member profiles found.”
+  ```
+- **What the AI produced:** Added an admin/treasurer-only member profiles section with loading, error, empty, and refresh states. It loads profiles from `/api/members` after login or session restoration.
+- **What I changed by hand and why:** No manual edits.
+- **How I checked it works:** The requested `Select-String` command found `loadMembers`, `membersLoading`, and `No member profiles found`; `git diff --check` passed.
+- **Commit:** `85a4d60`
+
+---
+
+### Step 89: Add Monthly Dues management to the Vue frontend
+
+- **Date:** 2026-11-29
+- **Tool:** Codex
+- **Prompt:**
+  ```text
+  Add monthly dues management to the Vue frontend. Allow treasurers to create monthly dues records for members and allow officers and members to view the appropriate monthly dues records.
+  ```
+- **What the AI produced:** Added a treasurer-only Create Monthly Dues form and a Monthly Dues table. Treasurers and admins can view all monthly dues; members can view their own dues. Added loading, error, empty, and refresh states.
+- **What I changed by hand and why:** I selected the demo member, checked the month and year, and confirmed the required amount was ฿30 before submitting the form. I did this to make sure the monthly dues record was created for the correct member and period.
+- **How I checked it works:** Successfully created a monthly dues record as treasurer and confirmed it appeared in the member account. `npm.cmd test` passed 2 tests and `npm.cmd run build` completed successfully.
+- **Commit:** `ca1d355`
+
