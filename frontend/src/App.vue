@@ -116,6 +116,52 @@
                     <p class="mt-1 text-sm text-gray-500">Role: {{ user.role }}</p>
                 </section>
 
+                <section
+                    v-if="canManageMembers"
+                    class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                    aria-labelledby="members-heading"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="members-heading" class="text-xl font-semibold">Members</h2>
+                            <p class="mt-1 text-sm text-gray-600">Member profiles in the club.</p>
+                        </div>
+                        <button
+                            type="button"
+                            class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+                            :disabled="membersLoading"
+                            @click="loadMembers"
+                        >
+                            {{ membersLoading ? 'Loading…' : 'Refresh members' }}
+                        </button>
+                    </div>
+
+                    <p v-if="membersLoading" class="mt-4 text-sm text-gray-600" role="status">
+                        Loading members…
+                    </p>
+                    <p v-else-if="membersError" class="mt-4 text-sm text-red-700" role="alert">
+                        {{ membersError }}
+                    </p>
+                    <p v-else-if="members.length === 0" class="mt-4 text-sm text-gray-600">
+                        No member profiles found.
+                    </p>
+                    <ul v-else class="mt-4 divide-y divide-gray-200">
+                        <li
+                            v-for="member in members"
+                            :key="member.id"
+                            class="flex flex-wrap justify-between gap-2 py-3"
+                        >
+                            <div>
+                                <p class="font-medium">{{ member.full_name }}</p>
+                                <p class="text-sm text-gray-600">Student ID: {{ member.student_id }}</p>
+                            </div>
+                            <p v-if="member.phone" class="text-sm text-gray-600">
+                                {{ member.phone }}
+                            </p>
+                        </li>
+                    </ul>
+                </section>
+
                 <section aria-label="Dashboard summary" class="grid gap-4 sm:grid-cols-3">
                     <article
                         v-for="item in summaryItems"
@@ -140,13 +186,19 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import api from './api';
 
 const user = ref(null);
+const members = ref([]);
 const isRegistering = ref(false);
 const loading = ref(false);
+const membersLoading = ref(false);
 const errorMessage = ref('');
+const membersError = ref('');
+const canManageMembers = computed(() =>
+    ['admin', 'treasurer'].includes(user.value?.role),
+);
 
 const form = reactive({
     name: '',
@@ -187,6 +239,7 @@ async function submitAuth() {
         const response = await api.post(endpoint, payload);
         sessionStorage.setItem('auth_token', response.data.token);
         user.value = response.data.user;
+        if (canManageMembers.value) await loadMembers();
         clearForm();
     } catch (error) {
         errorMessage.value =
@@ -211,12 +264,28 @@ async function logout() {
     clearForm();
 }
 
+async function loadMembers() {
+    membersLoading.value = true;
+    membersError.value = '';
+
+    try {
+        const response = await api.get('/members');
+        members.value = response.data.data;
+    } catch (error) {
+        membersError.value =
+            error.response?.data?.message ?? 'Unable to load member profiles. Please try again.';
+    } finally {
+        membersLoading.value = false;
+    }
+}
+
 onMounted(async () => {
     if (!sessionStorage.getItem('auth_token')) return;
 
     try {
         const response = await api.get('/user');
         user.value = response.data.data ?? response.data;
+        if (canManageMembers.value) await loadMembers();
     } catch {
         sessionStorage.removeItem('auth_token');
     }
