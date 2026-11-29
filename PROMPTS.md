@@ -1716,3 +1716,18 @@
 - **How I checked it works:** Successfully created a monthly dues record as treasurer and confirmed it appeared in the member account. `npm.cmd test` passed 2 tests and `npm.cmd run build` completed successfully.
 - **Commit:** `ca1d355`
 
+---
+
+### Step 90: Add payment management to the Vue frontend
+
+- **Date:** 2026-11-29
+- **Tool:** Codex
+- **Prompt:**
+  ```text
+  Add payment management to the standalone Vue frontend. Allow treasurers to record payments for members by selecting unpaid monthly dues, entering the amount, payment date, and payment method. Display payment records to admins and treasurers, and display each member's own payment history. Add component tests for member payment history, treasurer payment records, and payment submission. Run npm.cmd test and npm.cmd run build.
+  ```
+- **What the AI produced:** Added a treasurer-only Record a Payment form with member selection, unpaid monthly dues selection, amount, payment date, and payment method. Added role-based payment history using `/api/payments` for admins and treasurers and `/api/my/payments` for members. Added loading, error, and success states.
+- **What I changed by hand and why:** I added this Step 90 entry to `PROMPTS.md` following the AI's instructions to document the completed payment management feature and its testing results.
+- **How I checked it works:** `npm.cmd test` passed all 5 tests, including the 3 payment tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
+- **Commit:** Pending
+

@@ -353,11 +353,254 @@
                     </article>
                 </section>
 
-                <section class="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-xl font-semibold">Recent payments</h2>
-                    <p class="mt-3 text-gray-600">
-                        Payment history will appear here once the dashboard data is connected.
+                <!-- Treasurer: Record a payment -->
+                <section
+                    v-if="user.role === 'treasurer'"
+                    class="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                    aria-labelledby="payment-form-heading"
+                >
+                    <h2 id="payment-form-heading" class="text-xl font-semibold">
+                        Record a Payment
+                    </h2>
+                    <p class="mt-1 text-sm text-gray-600">
+                        Record a member's payment and allocate it to outstanding monthly dues.
+                        Any excess will automatically become a donation.
                     </p>
+
+                    <form class="mt-5 grid gap-4 sm:grid-cols-2" @submit.prevent="createPayment">
+                        <div class="sm:col-span-2">
+                            <label for="payment-member" class="mb-1 block text-sm font-medium">
+                                Member
+                            </label>
+                            <select
+                                id="payment-member"
+                                v-model="paymentForm.member_profile_id"
+                                required
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                                @change="loadMemberUnpaidDues"
+                            >
+                                <option value="" disabled>Select a member</option>
+                                <option
+                                    v-for="member in members"
+                                    :key="member.id"
+                                    :value="String(member.id)"
+                                >
+                                    {{ member.full_name }} ({{ member.student_id }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <p class="mb-2 text-sm font-medium">Unpaid monthly dues</p>
+
+                            <p v-if="memberDuesLoading" class="text-sm text-gray-600" role="status">
+                                Loading unpaid months...
+                            </p>
+
+                            <p v-else-if="memberDuesError" class="text-sm text-red-700" role="alert">
+                                {{ memberDuesError }}
+                            </p>
+
+                            <p
+                                v-else-if="!paymentForm.member_profile_id"
+                                class="text-sm text-gray-500"
+                            >
+                                Select a member to see their unpaid months.
+                            </p>
+
+                            <p
+                                v-else-if="memberUnpaidDues.length === 0"
+                                class="text-sm text-gray-500"
+                            >
+                                This member has no outstanding monthly dues.
+                            </p>
+
+                            <div v-else class="space-y-2">
+                                <label
+                                    v-for="due in memberUnpaidDues"
+                                    :key="due.id"
+                                    class="flex items-center justify-between gap-3 rounded border border-gray-200 p-3"
+                                >
+                                    <span class="flex items-center gap-2">
+                                        <input
+                                            v-model="paymentForm.monthly_dues_ids"
+                                            type="checkbox"
+                                            :value="due.id"
+                                        >
+                                        <span>
+                                            {{ monthName(due.month) }} {{ due.year }}
+                                        </span>
+                                    </span>
+                                    <span class="text-sm font-medium">
+                                        Outstanding: {{ formatMoney(outstandingAmount(due)) }}
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="payment-amount" class="mb-1 block text-sm font-medium">
+                                Total payment (฿)
+                            </label>
+                            <input
+                                id="payment-amount"
+                                v-model="paymentForm.amount"
+                                type="number"
+                                min="0.01"
+                                max="999999.99"
+                                step="0.01"
+                                required
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="payment-date" class="mb-1 block text-sm font-medium">
+                                Payment date
+                            </label>
+                            <input
+                                id="payment-date"
+                                v-model="paymentForm.payment_date"
+                                type="date"
+                                required
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="payment-method" class="mb-1 block text-sm font-medium">
+                                Payment method
+                            </label>
+                            <select
+                                id="payment-method"
+                                v-model="paymentForm.payment_method"
+                                required
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank transfer</option>
+                            </select>
+                        </div>
+
+                        <p v-if="paymentFormError" class="text-sm text-red-700 sm:col-span-2" role="alert">
+                            {{ paymentFormError }}
+                        </p>
+
+                        <p v-if="paymentFormSuccess" class="text-sm text-green-700 sm:col-span-2" role="status">
+                            {{ paymentFormSuccess }}
+                        </p>
+
+                        <div class="sm:col-span-2">
+                            <button
+                                type="submit"
+                                :disabled="creatingPayment
+                                    || memberDuesLoading
+                                    || !paymentForm.member_profile_id
+                                    || memberUnpaidDues.length === 0
+                                    || paymentForm.monthly_dues_ids.length === 0"
+                                class="rounded bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                            >
+                                {{ creatingPayment ? 'Recording...' : 'Record Payment' }}
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Payment history -->
+                <section
+                    class="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                    aria-labelledby="payments-heading"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="payments-heading" class="text-xl font-semibold">
+                                {{ canManageMembers ? 'Payment Records' : 'My Payment History' }}
+                            </h2>
+                            <p class="mt-1 text-sm text-gray-600">
+                                View payments, monthly dues allocations, and donations.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+                            :disabled="paymentsLoading"
+                            @click="loadPayments"
+                        >
+                            {{ paymentsLoading ? 'Loading...' : 'Refresh payments' }}
+                        </button>
+                    </div>
+
+                    <p v-if="paymentsLoading" class="mt-4 text-sm text-gray-600" role="status">
+                        Loading payment history...
+                    </p>
+
+                    <p v-else-if="paymentsError" class="mt-4 text-sm text-red-700" role="alert">
+                        {{ paymentsError }}
+                    </p>
+
+                    <p v-else-if="payments.length === 0" class="mt-4 text-sm text-gray-600">
+                        No payment records found.
+                    </p>
+
+                    <div v-else class="mt-4 space-y-4">
+                        <article
+                            v-for="payment in payments"
+                            :key="payment.id"
+                            class="rounded border border-gray-200 p-4"
+                        >
+                            <div class="flex flex-wrap justify-between gap-2">
+                                <div>
+                                    <p class="font-semibold">
+                                        {{ formatMoney(payment.amount) }}
+                                    </p>
+                                    <p class="text-sm text-gray-600">
+                                        {{ payment.payment_date }}
+                                        ·
+                                        {{ payment.payment_method === 'bank_transfer'
+                                            ? 'Bank transfer'
+                                            : 'Cash' }}
+                                    </p>
+                                    <p
+                                        v-if="canManageMembers"
+                                        class="mt-1 text-sm text-gray-600"
+                                    >
+                                        Member: {{ payment.member?.full_name ?? 'Unknown member' }}
+                                    </p>
+                                </div>
+                                <p class="text-xs text-gray-500">
+                                    Payment #{{ payment.id }}
+                                </p>
+                            </div>
+
+                            <div class="mt-3 border-t border-gray-100 pt-3">
+                                <p class="text-sm font-medium">Monthly dues allocations</p>
+
+                                <ul
+                                    v-if="payment.monthly_dues?.length"
+                                    class="mt-2 space-y-1 text-sm text-gray-600"
+                                >
+                                    <li
+                                        v-for="due in payment.monthly_dues"
+                                        :key="due.id"
+                                        class="flex justify-between gap-2"
+                                    >
+                                        <span>{{ monthName(due.month) }} {{ due.year }}</span>
+                                        <span>{{ formatMoney(due.allocated_amount) }}</span>
+                                    </li>
+                                </ul>
+
+                                <p v-else class="mt-1 text-sm text-gray-500">
+                                    No monthly dues allocation.
+                                </p>
+
+                                <p class="mt-3 text-sm">
+                                    Donation:
+                                    <strong>{{ formatMoney(payment.donation?.amount ?? 0) }}</strong>
+                                </p>
+                            </div>
+                        </article>
+                    </div>
                 </section>
             </template>
         </div>
@@ -371,6 +614,30 @@ import api from './api';
 const user = ref(null);
 const members = ref([]);
 const monthlyDues = ref([]);
+const payments = ref([]);
+const paymentsLoading = ref(false);
+const paymentsError = ref('');
+
+const memberUnpaidDues = ref([]);
+const memberDuesLoading = ref(false);
+const memberDuesError = ref('');
+
+const creatingPayment = ref(false);
+const paymentFormError = ref('');
+const paymentFormSuccess = ref('');
+
+const paymentForm = reactive({
+    member_profile_id: '',
+    amount: '',
+    payment_date: new Date().getFullYear()
+        + '-'
+        + String(new Date().getMonth() + 1).padStart(2, '0')
+        + '-'
+        + String(new Date().getDate()).padStart(2, '0'),
+    payment_method: 'cash',
+    monthly_dues_ids: [],
+});
+
 const creatingDue = ref(false);
 const dueFormError = ref('');
 const dueFormSuccess = ref('');
@@ -435,7 +702,12 @@ async function submitAuth() {
         sessionStorage.setItem('auth_token', response.data.token);
         user.value = response.data.user;
         if (canManageMembers.value) await loadMembers();
-        await loadMonthlyDues();
+
+        await Promise.all([
+            loadMonthlyDues(),
+            loadPayments(),
+        ]);
+
         clearForm();
     } catch (error) {
         errorMessage.value =
@@ -532,6 +804,94 @@ async function createMonthlyDue() {
     }
 }
 
+function outstandingAmount(due) {
+    return Math.max(
+        0,
+        Number(due.required_amount ?? 0) - Number(due.allocated_total ?? 0),
+    );
+}
+
+async function loadMemberUnpaidDues() {
+    memberUnpaidDues.value = [];
+    memberDuesError.value = '';
+    paymentForm.monthly_dues_ids = [];
+
+    if (!paymentForm.member_profile_id) return;
+
+    memberDuesLoading.value = true;
+
+    try {
+        const response = await api.get('/monthly-dues', {
+            params: {
+                member_id: paymentForm.member_profile_id,
+                status: 'unpaid',
+            },
+        });
+
+        memberUnpaidDues.value = response.data.data;
+    } catch (error) {
+        memberDuesError.value =
+            error.response?.data?.message
+            ?? 'Unable to load this member’s unpaid dues.';
+    } finally {
+        memberDuesLoading.value = false;
+    }
+}
+
+async function loadPayments() {
+    paymentsLoading.value = true;
+    paymentsError.value = '';
+
+    try {
+        const endpoint = canManageMembers.value
+            ? '/payments'
+            : '/my/payments';
+
+        const response = await api.get(endpoint);
+        payments.value = response.data.data;
+    } catch (error) {
+        paymentsError.value =
+            error.response?.data?.message
+            ?? 'Unable to load payment history.';
+    } finally {
+        paymentsLoading.value = false;
+    }
+}
+
+async function createPayment() {
+    creatingPayment.value = true;
+    paymentFormError.value = '';
+    paymentFormSuccess.value = '';
+
+    try {
+        await api.post('/payments', {
+            member_profile_id: Number(paymentForm.member_profile_id),
+            amount: paymentForm.amount,
+            payment_date: paymentForm.payment_date,
+            payment_method: paymentForm.payment_method,
+            monthly_dues_ids: paymentForm.monthly_dues_ids.map(Number),
+        });
+
+        paymentFormSuccess.value = 'Payment recorded successfully.';
+
+        paymentForm.amount = '';
+        paymentForm.monthly_dues_ids = [];
+
+        await Promise.all([
+            loadMemberUnpaidDues(),
+            loadPayments(),
+            loadMonthlyDues(),
+        ]);
+    } catch (error) {
+        paymentFormError.value =
+            Object.values(error.response?.data?.errors ?? {}).flat()[0]
+            ?? error.response?.data?.message
+            ?? 'Unable to record payment. Please try again.';
+    } finally {
+        creatingPayment.value = false;
+    }
+}
+
 onMounted(async () => {
     if (!sessionStorage.getItem('auth_token')) return;
 
@@ -539,7 +899,11 @@ onMounted(async () => {
         const response = await api.get('/user');
         user.value = response.data.data ?? response.data;
         if (canManageMembers.value) await loadMembers();
-        await loadMonthlyDues();
+
+        await Promise.all([
+            loadMonthlyDues(),
+            loadPayments(),
+        ]);
     } catch {
         sessionStorage.removeItem('auth_token');
     }
