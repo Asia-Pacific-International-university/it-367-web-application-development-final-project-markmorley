@@ -124,42 +124,342 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 id="members-heading" class="text-xl font-semibold">Members</h2>
-                            <p class="mt-1 text-sm text-gray-600">Member profiles in the club.</p>
+                            <p class="mt-1 text-sm text-gray-600">
+                                Search and manage club member profiles.
+                            </p>
                         </div>
+
                         <button
                             type="button"
                             class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
                             :disabled="membersLoading"
-                            @click="loadMembers"
+                            @click="loadMembers(memberCurrentPage)"
                         >
-                            {{ membersLoading ? 'Loading…' : 'Refresh members' }}
+                            {{ membersLoading ? 'Loading...' : 'Refresh members' }}
                         </button>
                     </div>
 
+                    <form
+                        class="mt-5 grid gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2"
+                        @submit.prevent="createMember"
+                    >
+                        <h3 class="text-lg font-semibold sm:col-span-2">Add New Member</h3>
+
+                        <div>
+                            <label for="new-member-name" class="mb-1 block text-sm font-medium">
+                                Full Name
+                            </label>
+                            <input
+                                id="new-member-name"
+                                v-model="memberForm.full_name"
+                                type="text"
+                                required
+                                maxlength="255"
+                                autocomplete="name"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="new-member-student-id" class="mb-1 block text-sm font-medium">
+                                Student ID
+                            </label>
+                            <input
+                                id="new-member-student-id"
+                                v-model="memberForm.student_id"
+                                type="text"
+                                required
+                                maxlength="255"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="new-member-email" class="mb-1 block text-sm font-medium">
+                                Email
+                            </label>
+                            <input
+                                id="new-member-email"
+                                v-model="memberForm.email"
+                                type="email"
+                                required
+                                maxlength="255"
+                                autocomplete="email"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="new-member-phone" class="mb-1 block text-sm font-medium">
+                                Phone (optional)
+                            </label>
+                            <input
+                                id="new-member-phone"
+                                v-model="memberForm.phone"
+                                type="tel"
+                                maxlength="30"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="new-member-password" class="mb-1 block text-sm font-medium">
+                                Initial Password
+                            </label>
+                            <input
+                                id="new-member-password"
+                                v-model="memberForm.password"
+                                type="password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <div>
+                            <label
+                                for="new-member-password-confirmation"
+                                class="mb-1 block text-sm font-medium"
+                            >
+                                Confirm Password
+                            </label>
+                            <input
+                                id="new-member-password-confirmation"
+                                v-model="memberForm.password_confirmation"
+                                type="password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                class="w-full rounded border border-gray-300 px-3 py-2"
+                            >
+                        </div>
+
+                        <p
+                            v-if="memberFormError"
+                            class="text-sm text-red-700 sm:col-span-2"
+                            role="alert"
+                        >
+                            {{ memberFormError }}
+                        </p>
+
+                        <p
+                            v-if="memberFormSuccess"
+                            class="text-sm text-green-700 sm:col-span-2"
+                            role="status"
+                        >
+                            {{ memberFormSuccess }}
+                        </p>
+
+                        <div class="sm:col-span-2">
+                            <button
+                                type="submit"
+                                :disabled="creatingMember"
+                                class="rounded bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                            >
+                                {{ creatingMember ? 'Creating Member...' : 'Add Member' }}
+                            </button>
+                        </div>
+                    </form>
+
+                    <form class="mt-4 flex flex-wrap gap-2" @submit.prevent="searchMembers">
+                        <input
+                            v-model="memberSearch"
+                            type="search"
+                            placeholder="Search name or Student ID"
+                            aria-label="Search members by name or Student ID"
+                            class="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+                        >
+
+                        <button
+                            type="submit"
+                            :disabled="membersLoading"
+                            class="rounded bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-60"
+                        >
+                            Search
+                        </button>
+
+                        <button
+                            type="button"
+                            :disabled="membersLoading || !memberSearch"
+                            class="rounded border border-gray-300 px-4 py-2 font-medium disabled:opacity-60"
+                            @click="clearMemberSearch"
+                        >
+                            Clear
+                        </button>
+                    </form>
+
                     <p v-if="membersLoading" class="mt-4 text-sm text-gray-600" role="status">
-                        Loading members…
+                        Loading members...
                     </p>
+
                     <p v-else-if="membersError" class="mt-4 text-sm text-red-700" role="alert">
                         {{ membersError }}
                     </p>
-                    <p v-else-if="members.length === 0" class="mt-4 text-sm text-gray-600">
+
+                    <p v-if="editMemberSuccess" class="mt-4 text-sm text-green-700" role="status">
+                        {{ editMemberSuccess }}
+                    </p>
+
+                    <p v-if="deleteMemberSuccess" class="mt-2 text-sm text-green-700" role="status">
+                        {{ deleteMemberSuccess }}
+                    </p>
+
+                    <p v-if="deleteMemberError" class="mt-2 text-sm text-red-700" role="alert">
+                        {{ deleteMemberError }}
+                    </p>
+
+                    <p
+                        v-if="!membersLoading && !membersError && members.length === 0"
+                        class="mt-4 text-sm text-gray-600"
+                    >
                         No member profiles found.
                     </p>
-                    <ul v-else class="mt-4 divide-y divide-gray-200">
+
+                    <ul
+                        v-if="!membersLoading && !membersError && members.length > 0"
+                        class="mt-4 divide-y divide-gray-200"
+                    >
                         <li
                             v-for="member in members"
                             :key="member.id"
                             class="flex flex-wrap justify-between gap-2 py-3"
                         >
-                            <div>
+                            <div class="min-w-0 flex-1">
                                 <p class="font-medium">{{ member.full_name }}</p>
-                                <p class="text-sm text-gray-600">Student ID: {{ member.student_id }}</p>
+                                <p class="text-sm text-gray-600">
+                                    Student ID: {{ member.student_id }}
+                                </p>
+
+                                <form
+                                    v-if="editingMemberId === member.id"
+                                    class="mt-3 grid gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
+                                    @submit.prevent="updateMember"
+                                >
+                                    <div>
+                                        <label
+                                            :for="`edit-name-${member.id}`"
+                                            class="mb-1 block text-sm font-medium"
+                                        >
+                                            Full Name
+                                        </label>
+                                        <input
+                                            :id="`edit-name-${member.id}`"
+                                            v-model="editMemberForm.full_name"
+                                            required
+                                            maxlength="255"
+                                            class="w-full rounded border border-gray-300 px-3 py-2"
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            :for="`edit-student-id-${member.id}`"
+                                            class="mb-1 block text-sm font-medium"
+                                        >
+                                            Student ID
+                                        </label>
+                                        <input
+                                            :id="`edit-student-id-${member.id}`"
+                                            v-model="editMemberForm.student_id"
+                                            required
+                                            maxlength="255"
+                                            class="w-full rounded border border-gray-300 px-3 py-2"
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            :for="`edit-phone-${member.id}`"
+                                            class="mb-1 block text-sm font-medium"
+                                        >
+                                            Phone
+                                        </label>
+                                        <input
+                                            :id="`edit-phone-${member.id}`"
+                                            v-model="editMemberForm.phone"
+                                            maxlength="30"
+                                            class="w-full rounded border border-gray-300 px-3 py-2"
+                                        >
+                                    </div>
+
+                                    <p v-if="editMemberError" class="text-sm text-red-700" role="alert">
+                                        {{ editMemberError }}
+                                    </p>
+
+                                    <div class="flex flex-wrap gap-2">
+                                        <button
+                                            type="submit"
+                                            :disabled="editingMember"
+                                            class="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                                        >
+                                            {{ editingMember ? 'Saving...' : 'Save Changes' }}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            class="rounded border border-gray-300 px-3 py-2 text-sm"
+                                            @click="cancelEditingMember"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-                            <p v-if="member.phone" class="text-sm text-gray-600">
-                                {{ member.phone }}
-                            </p>
+
+                            <div class="flex items-center gap-2">
+                                <p v-if="member.phone" class="text-sm text-gray-600">
+                                    {{ member.phone }}
+                                </p>
+
+                                <button
+                                    v-if="editingMemberId !== member.id"
+                                    type="button"
+                                    class="rounded border border-blue-700 px-3 py-1 text-sm font-medium text-blue-700"
+                                    @click="startEditingMember(member)"
+                                >
+                                    Edit
+                                </button>
+
+                                <button
+                                    v-if="user.role === 'admin' && editingMemberId !== member.id"
+                                    type="button"
+                                    :disabled="deletingMemberId === member.id"
+                                    class="rounded border border-red-700 px-3 py-1 text-sm font-medium text-red-700 disabled:opacity-50"
+                                    @click="deleteMember(member)"
+                                >
+                                    {{ deletingMemberId === member.id ? 'Deleting...' : 'Delete' }}
+                                </button>
+                            </div>
                         </li>
                     </ul>
+
+                    <div
+                        v-if="memberLastPage > 1"
+                        class="mt-4 flex items-center justify-between"
+                    >
+                        <button
+                            type="button"
+                            :disabled="membersLoading || memberCurrentPage <= 1"
+                            class="rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+                            @click="loadMembers(memberCurrentPage - 1)"
+                        >
+                            Previous
+                        </button>
+
+                        <p class="text-sm text-gray-600">
+                            Page {{ memberCurrentPage }} of {{ memberLastPage }}
+                        </p>
+
+                        <button
+                            type="button"
+                            :disabled="membersLoading || memberCurrentPage >= memberLastPage"
+                            class="rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
+                            @click="loadMembers(memberCurrentPage + 1)"
+                        >
+                            Next
+                        </button>
+                    </div>
                 </section>
 
                 <section
@@ -388,6 +688,22 @@
                                 role="status"
                             >
                                 Verified member: {{ paymentMemberName }}
+                            </p>
+
+                            <p
+                                v-else-if="memberLookupLoading"
+                                class="mt-2 text-sm text-gray-600"
+                                role="status"
+                            >
+                                Checking Student ID...
+                            </p>
+
+                            <p
+                                v-else-if="memberLookupError"
+                                class="mt-2 text-sm text-red-700"
+                                role="alert"
+                            >
+                                {{ memberLookupError }}
                             </p>
 
                             <p
@@ -635,6 +951,8 @@ const creatingPayment = ref(false);
 const paymentFormError = ref('');
 const paymentFormSuccess = ref('');
 const paymentMemberName = ref('');
+const memberLookupLoading = ref(false);
+const memberLookupError = ref('');
 
 const paymentForm = reactive({
     member_profile_id: '',
@@ -672,6 +990,35 @@ const duesError = ref('');
 const canManageMembers = computed(() =>
     ['admin', 'treasurer'].includes(user.value?.role),
 );
+const memberSearch = ref('');
+const memberCurrentPage = ref(1);
+const memberLastPage = ref(1);
+const creatingMember = ref(false);
+const editingMember = ref(false);
+const editingMemberId = ref(null);
+const deletingMemberId = ref(null);
+const deleteMemberError = ref('');
+const deleteMemberSuccess = ref('');
+const editMemberError = ref('');
+const editMemberSuccess = ref('');
+
+const editMemberForm = reactive({
+    full_name: '',
+    student_id: '',
+    phone: '',
+});
+
+const memberFormError = ref('');
+const memberFormSuccess = ref('');
+
+const memberForm = reactive({
+    full_name: '',
+    student_id: '',
+    email: '',
+    phone: '',
+    password: '',
+    password_confirmation: '',
+});
 
 const form = reactive({
     name: '',
@@ -743,18 +1090,153 @@ async function logout() {
     clearForm();
 }
 
-async function loadMembers() {
+async function loadMembers(page = 1) {
     membersLoading.value = true;
     membersError.value = '';
 
     try {
-        const response = await api.get('/members');
+        const response = await api.get('/members', {
+            params: {
+                search: memberSearch.value.trim() || undefined,
+                page,
+            },
+        });
+
         members.value = response.data.data;
+        memberCurrentPage.value = response.data.meta.current_page;
+        memberLastPage.value = response.data.meta.last_page;
     } catch (error) {
         membersError.value =
             error.response?.data?.message ?? 'Unable to load member profiles. Please try again.';
     } finally {
         membersLoading.value = false;
+    }
+}
+
+function searchMembers() {
+    loadMembers(1);
+}
+
+function clearMemberSearch() {
+    memberSearch.value = '';
+    loadMembers(1);
+}
+
+function clearMemberForm() {
+    memberForm.full_name = '';
+    memberForm.student_id = '';
+    memberForm.email = '';
+    memberForm.phone = '';
+    memberForm.password = '';
+    memberForm.password_confirmation = '';
+    memberFormError.value = '';
+}
+
+async function createMember() {
+    creatingMember.value = true;
+    memberFormError.value = '';
+    memberFormSuccess.value = '';
+
+    try {
+        await api.post('/members', {
+            full_name: memberForm.full_name,
+            student_id: memberForm.student_id,
+            email: memberForm.email,
+            phone: memberForm.phone || null,
+            password: memberForm.password,
+            password_confirmation: memberForm.password_confirmation,
+        });
+
+        memberFormSuccess.value = 'Member created successfully.';
+        clearMemberForm();
+        memberSearch.value = '';
+        await loadMembers(1);
+    } catch (error) {
+        memberFormError.value =
+            Object.values(error.response?.data?.errors ?? {}).flat()[0]
+            ?? error.response?.data?.message
+            ?? 'Unable to create member. Please try again.';
+    } finally {
+        creatingMember.value = false;
+    }
+}
+
+function startEditingMember(member) {
+    editingMemberId.value = member.id;
+    editMemberForm.full_name = member.full_name;
+    editMemberForm.student_id = member.student_id;
+    editMemberForm.phone = member.phone ?? '';
+    editMemberError.value = '';
+    editMemberSuccess.value = '';
+}
+
+function cancelEditingMember() {
+    editingMemberId.value = null;
+    editMemberForm.full_name = '';
+    editMemberForm.student_id = '';
+    editMemberForm.phone = '';
+    editMemberError.value = '';
+}
+
+async function updateMember() {
+    editingMember.value = true;
+    editMemberError.value = '';
+    editMemberSuccess.value = '';
+
+    try {
+        await api.put(`/members/${editingMemberId.value}`, {
+            full_name: editMemberForm.full_name,
+            student_id: editMemberForm.student_id,
+            phone: editMemberForm.phone || null,
+        });
+
+        editMemberSuccess.value = 'Member updated successfully.';
+        editingMemberId.value = null;
+
+        await loadMembers(memberCurrentPage.value);
+    } catch (error) {
+        editMemberError.value =
+            Object.values(error.response?.data?.errors ?? {}).flat()[0]
+            ?? error.response?.data?.message
+            ?? 'Unable to update member. Please try again.';
+    } finally {
+        editingMember.value = false;
+    }
+}
+
+async function deleteMember(member) {
+    const confirmed = window.confirm(
+        `Are you sure you want to delete ${member.full_name}?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deletingMemberId.value = member.id;
+    deleteMemberError.value = '';
+    deleteMemberSuccess.value = '';
+
+    try {
+        await api.delete(`/members/${member.id}`);
+
+        deleteMemberSuccess.value = `${member.full_name} was deleted successfully.`;
+
+        if (editingMemberId.value === member.id) {
+            cancelEditingMember();
+        }
+
+        await loadMembers(memberCurrentPage.value);
+
+        if (members.value.length === 0 && memberCurrentPage.value > 1) {
+            await loadMembers(memberCurrentPage.value - 1);
+        }
+    } catch (error) {
+        deleteMemberError.value =
+            error.response?.data?.message
+            ?? 'Unable to delete member. Please try again.';
+    } finally {
+        deletingMemberId.value = null;
     }
 }
 
@@ -851,15 +1333,62 @@ async function loadMemberUnpaidDues() {
 
 async function findPaymentMember() {
     const studentId = paymentForm.student_id.trim().toLowerCase();
-    const member = studentId
-        ? members.value.find(
-            (account) => String(account.student_id ?? '').trim().toLowerCase() === studentId,
-        )
-        : undefined;
+    const exactMatch = (account) =>
+        String(account.student_id ?? '').trim().toLowerCase() === studentId;
 
-    paymentForm.member_profile_id = member ? String(member.id) : '';
-    paymentMemberName.value = member?.full_name ?? '';
+    memberLookupLoading.value = false;
+    memberLookupError.value = '';
+    memberUnpaidDues.value = [];
+    paymentForm.monthly_dues_ids = [];
+    memberDuesError.value = '';
+    paymentForm.member_profile_id = '';
+    paymentMemberName.value = '';
 
+    if (!studentId) {
+        memberLookupLoading.value = false;
+        return;
+    }
+
+    let member = members.value.find(exactMatch);
+
+    if (!member) {
+        memberLookupLoading.value = true;
+
+        try {
+            const response = await api.get('/members', {
+                params: {
+                    search: paymentForm.student_id.trim(),
+                    page: 1,
+                },
+            });
+
+            // Ignore an outdated response if the user has typed another ID.
+            if (paymentForm.student_id.trim().toLowerCase() !== studentId) {
+                return;
+            }
+
+            member = response.data.data.find(exactMatch);
+        } catch {
+            if (paymentForm.student_id.trim().toLowerCase() === studentId) {
+                memberLookupError.value = 'Unable to verify the Student ID. Please try again.';
+            }
+
+            return;
+        } finally {
+            if (paymentForm.student_id.trim().toLowerCase() === studentId) {
+                memberLookupLoading.value = false;
+            }
+        }
+    }
+
+    if (paymentForm.student_id.trim().toLowerCase() !== studentId) {
+        return;
+    }
+
+    if (!member) return;
+
+    paymentForm.member_profile_id = String(member.id);
+    paymentMemberName.value = member.full_name ?? '';
     await loadMemberUnpaidDues();
 }
 

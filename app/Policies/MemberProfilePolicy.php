@@ -33,6 +33,6 @@ class MemberProfilePolicy
 
     public function delete(User $user, MemberProfile $memberProfile): bool
     {
-        return $user->hasRole(User::ROLE_ADMIN, User::ROLE_TREASURER);
+        return $user->hasRole(User::ROLE_ADMIN);
     }
 }

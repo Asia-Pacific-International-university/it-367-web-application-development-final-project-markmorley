@@ -7,6 +7,8 @@ vi.mock('./api', () => ({
     default: {
         get: vi.fn(),
         post: vi.fn(),
+        put: vi.fn(),
+        delete: vi.fn(),
     },
 }));
 
@@ -134,6 +136,7 @@ describe('Payment history', () => {
                             full_name: 'Test Member',
                             student_id: 'STU001',
                         }],
+                        meta: { current_page: 1, last_page: 1 },
                     },
                 };
             }
@@ -173,6 +176,7 @@ describe('Payment history', () => {
                             full_name: 'Test Member',
                             student_id: 'STU001',
                         }],
+                        meta: { current_page: 1, last_page: 1 },
                     },
                 };
             }
@@ -223,5 +227,640 @@ describe('Payment history', () => {
         });
 
         expect(wrapper.text()).toContain('Payment recorded successfully.');
+    });
+});
+
+describe('Member management', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+    });
+
+    it('loads the member list for an admin', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'Michael Santos',
+                            student_id: 'APIU-2026-001',
+                        }],
+                        meta: {
+                            current_page: 1,
+                            last_page: 1,
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/members', {
+            params: {
+                search: undefined,
+                page: 1,
+            },
+        });
+        expect(wrapper.text()).toContain('Michael Santos');
+        expect(wrapper.text()).toContain('APIU-2026-001');
+    });
+
+    it('searches members by name or student ID', async () => {
+        api.get.mockImplementation(async (endpoint, config) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'Michael Santos',
+                            student_id: 'APIU-2026-001',
+                        }],
+                        meta: {
+                            current_page: config.params.page,
+                            last_page: 2,
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const searchForm = wrapper.findAll('form').find((form) =>
+            form.find('input[aria-label="Search members by name or Student ID"]').exists()
+        );
+
+        await searchForm.get('input[aria-label="Search members by name or Student ID"]')
+            .setValue('Michael');
+
+        await searchForm.trigger('submit');
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/members', {
+            params: {
+                search: 'Michael',
+                page: 1,
+            },
+        });
+        expect(wrapper.text()).toContain('Michael Santos');
+    });
+
+    it('loads the next member page', async () => {
+        api.get.mockImplementation(async (endpoint, config) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                const page = config.params.page;
+
+                return {
+                    data: {
+                        data: [{
+                            id: page,
+                            full_name: `Member ${page}`,
+                            student_id: `STU00${page}`,
+                        }],
+                        meta: {
+                            current_page: page,
+                            last_page: 2,
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('Member 1');
+
+        const nextButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Next');
+        expect(nextButton).toBeDefined();
+        await nextButton.trigger('click');
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/members', {
+            params: {
+                search: undefined,
+                page: 2,
+            },
+        });
+        expect(wrapper.text()).toContain('Member 2');
+    });
+
+    it('finds a payment member who is not on the currently loaded page', async () => {
+        api.get.mockImplementation(async (endpoint, config) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 2,
+                            name: 'Test Treasurer',
+                            email: 'treasurer@example.com',
+                            role: 'treasurer',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                if (config?.params?.search) {
+                    return {
+                        data: {
+                            data: [{
+                                id: 9,
+                                full_name: 'Another Member',
+                                student_id: 'STU009',
+                            }],
+                            meta: {
+                                current_page: 1,
+                                last_page: 1,
+                            },
+                        },
+                    };
+                }
+
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'First Page Member',
+                            student_id: 'STU005',
+                        }],
+                        meta: {
+                            current_page: 1,
+                            last_page: 2,
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        await wrapper.get('#payment-student-id').setValue('STU009');
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/members', {
+            params: {
+                search: 'STU009',
+                page: 1,
+            },
+        });
+
+        expect(wrapper.text()).toContain('Verified member: Another Member');
+    });
+});
+
+describe('Member creation', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+    });
+
+    it('allows an admin to create a member with the expected API fields', async () => {
+        api.post.mockResolvedValue({ data: { data: { id: 10 } } });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(wrapper.find('#new-member-name').exists()).toBe(true);
+
+        await wrapper.get('#new-member-name').setValue('John Santos');
+        await wrapper.get('#new-member-student-id').setValue('APIU-2026-010');
+        await wrapper.get('#new-member-email').setValue('john@example.com');
+        await wrapper.get('#new-member-phone').setValue('0812345678');
+        await wrapper.get('#new-member-password').setValue('password123');
+        await wrapper.get('#new-member-password-confirmation').setValue('password123');
+
+        const memberForm = wrapper.findAll('form').find((form) =>
+            form.find('#new-member-name').exists()
+        );
+
+        await memberForm.trigger('submit');
+        await flushPromises();
+
+        expect(api.post).toHaveBeenCalledWith('/members', {
+            full_name: 'John Santos',
+            student_id: 'APIU-2026-010',
+            email: 'john@example.com',
+            phone: '0812345678',
+            password: 'password123',
+            password_confirmation: 'password123',
+        });
+
+        expect(wrapper.text()).toContain('Member created successfully.');
+    });
+
+    it('displays API validation errors when member creation fails', async () => {
+        api.post.mockRejectedValue({
+            response: {
+                data: {
+                    errors: {
+                        email: ['The email has already been taken.'],
+                    },
+                },
+            },
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        await wrapper.get('#new-member-name').setValue('John Santos');
+        await wrapper.get('#new-member-student-id').setValue('APIU-2026-010');
+        await wrapper.get('#new-member-email').setValue('john@example.com');
+        await wrapper.get('#new-member-password').setValue('password123');
+        await wrapper.get('#new-member-password-confirmation').setValue('password123');
+
+        const memberForm = wrapper.findAll('form').find((form) =>
+            form.find('#new-member-name').exists()
+        );
+
+        await memberForm.trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('The email has already been taken.');
+    });
+
+    it('does not show the Add Member form to a regular member', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 3,
+                            name: 'Regular Member',
+                            email: 'member@example.com',
+                            role: 'member',
+                        },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(wrapper.find('#new-member-name').exists()).toBe(false);
+    });
+});
+
+describe('Member editing', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'Michael Santos',
+                            student_id: 'APIU-2026-001',
+                            phone: '0812345678',
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+    });
+
+    it('opens the edit form with the existing member information', async () => {
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const editButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Edit');
+
+        expect(editButton).toBeDefined();
+
+        await editButton.trigger('click');
+
+        expect(wrapper.get('#edit-name-5').element.value).toBe('Michael Santos');
+        expect(wrapper.get('#edit-student-id-5').element.value).toBe('APIU-2026-001');
+        expect(wrapper.get('#edit-phone-5').element.value).toBe('0812345678');
+    });
+
+    it('updates a member with the expected API fields', async () => {
+        api.put.mockResolvedValue({ data: { data: { id: 5 } } });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const editButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Edit');
+
+        await editButton.trigger('click');
+
+        await wrapper.get('#edit-name-5').setValue('Michael Updated');
+        await wrapper.get('#edit-student-id-5').setValue('APIU-2026-099');
+        await wrapper.get('#edit-phone-5').setValue('0899999999');
+
+        const editForm = wrapper.findAll('form').find((form) =>
+            form.find('#edit-name-5').exists()
+        );
+
+        await editForm.trigger('submit');
+        await flushPromises();
+
+        expect(api.put).toHaveBeenCalledWith('/members/5', {
+            full_name: 'Michael Updated',
+            student_id: 'APIU-2026-099',
+            phone: '0899999999',
+        });
+
+        expect(wrapper.text()).toContain('Member updated successfully.');
+    });
+
+    it('displays validation errors when updating a member fails', async () => {
+        api.put.mockRejectedValue({
+            response: {
+                data: {
+                    errors: {
+                        student_id: ['The student ID has already been taken.'],
+                    },
+                },
+            },
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const editButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Edit');
+
+        await editButton.trigger('click');
+
+        await wrapper.get('#edit-name-5').setValue('Michael Updated');
+        await wrapper.get('#edit-student-id-5').setValue('DUPLICATE-ID');
+
+        const editForm = wrapper.findAll('form').find((form) =>
+            form.find('#edit-name-5').exists()
+        );
+
+        await editForm.trigger('submit');
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('The student ID has already been taken.');
+    });
+
+    it('closes the edit form when cancelled', async () => {
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const editButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Edit');
+
+        await editButton.trigger('click');
+
+        expect(wrapper.find('#edit-name-5').exists()).toBe(true);
+
+        const cancelButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Cancel');
+
+        await cancelButton.trigger('click');
+
+        expect(wrapper.find('#edit-name-5').exists()).toBe(false);
+    });
+});
+
+describe('Member deletion', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+
+        vi.stubGlobal('confirm', vi.fn(() => true));
+
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'Michael Santos',
+                            student_id: 'APIU-2026-001',
+                            phone: '0812345678',
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+    });
+
+    it('deletes a member after confirmation', async () => {
+        api.delete.mockResolvedValue({ data: null });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        expect(deleteButton).toBeDefined();
+
+        await deleteButton.trigger('click');
+        await flushPromises();
+
+        expect(window.confirm).toHaveBeenCalledWith(
+            'Are you sure you want to delete Michael Santos?'
+        );
+        expect(api.delete).toHaveBeenCalledWith('/members/5');
+        expect(wrapper.text()).toContain('Michael Santos was deleted successfully.');
+    });
+
+    it('does not delete a member when confirmation is cancelled', async () => {
+        vi.stubGlobal('confirm', vi.fn(() => false));
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        await deleteButton.trigger('click');
+        await flushPromises();
+
+        expect(window.confirm).toHaveBeenCalled();
+        expect(api.delete).not.toHaveBeenCalled();
+    });
+
+    it('displays an error when the API cannot delete a member', async () => {
+        api.delete.mockRejectedValue({
+            response: {
+                data: {
+                    message: 'You are not authorized to delete this member.',
+                },
+            },
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        await deleteButton.trigger('click');
+        await flushPromises();
+
+        expect(api.delete).toHaveBeenCalledWith('/members/5');
+        expect(wrapper.text()).toContain(
+            'You are not authorized to delete this member.'
+        );
+    });
+
+    it('does not show the Delete button to a treasurer', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 2,
+                            name: 'Treasurer User',
+                            email: 'treasurer@example.com',
+                            role: 'treasurer',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/members') {
+                return {
+                    data: {
+                        data: [{
+                            id: 5,
+                            full_name: 'Michael Santos',
+                            student_id: 'APIU-2026-001',
+                        }],
+                        meta: { current_page: 1, last_page: 1 },
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        const deleteButton = wrapper.findAll('button')
+            .find((button) => button.text() === 'Delete');
+
+        expect(deleteButton).toBeUndefined();
+        expect(wrapper.text()).toContain('Edit');
     });
 });

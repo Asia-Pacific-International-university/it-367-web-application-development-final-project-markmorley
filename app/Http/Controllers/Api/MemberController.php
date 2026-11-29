@@ -11,6 +11,7 @@ use App\Models\MemberProfile;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class MemberController extends Controller
@@ -32,16 +33,42 @@ class MemberController extends Controller
     {
         Gate::authorize('viewAny', MemberProfile::class);
 
+        $query = MemberProfile::query()
+            ->latest();
+
+        if ($search = request()->query('search')) {
+            $query->where(function ($query) use ($search) {
+                $query->where('full_name', 'like', "%{$search}%")
+                    ->orWhere('student_id', 'like', "%{$search}%");
+            });
+        }
+
         return MemberProfileResource::collection(
-            MemberProfile::query()->latest()->paginate(15)
+            $query->paginate(10)
         );
     }
 
     public function store(StoreMemberProfileRequest $request)
     {
-        $member = MemberProfile::create($request->validated());
+        $validated = $request->validated();
 
-        return (new MemberProfileResource($member))
+        $member = DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['full_name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => User::ROLE_MEMBER,
+            ]);
+
+            return MemberProfile::create([
+                'user_id' => $user->id,
+                'full_name' => $validated['full_name'],
+                'student_id' => $validated['student_id'],
+                'phone' => $validated['phone'] ?? null,
+            ]);
+        });
+
+        return (new MemberProfileResource($member->load('user')))
             ->response()
             ->setStatusCode(201);
     }
