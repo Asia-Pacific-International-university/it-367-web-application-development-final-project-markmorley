@@ -1729,5 +1729,5 @@
 - **What the AI produced:** Added a treasurer-only Record a Payment form with member selection, unpaid monthly dues selection, amount, payment date, and payment method. Added role-based payment history using `/api/payments` for admins and treasurers and `/api/my/payments` for members. Added loading, error, and success states.
 - **What I changed by hand and why:** I added this Step 90 entry to `PROMPTS.md` following the AI's instructions to document the completed payment management feature and its testing results.
 - **How I checked it works:** `npm.cmd test` passed all 5 tests, including the 3 payment tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
-- **Commit:** Pending
+- **Commit:** `28b6ec1`
 
