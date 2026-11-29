@@ -1759,5 +1759,20 @@
 - **What the AI produced:** Updated the member API to create a user account and member profile together in a database transaction. Added member search by name or Student ID and changed pagination to 10 records per page. Updated the member creation validation and permissions so Admins and Treasurers can create and edit members, while only Admins can delete them. Added frontend member search, pagination, member creation, editing, and deletion features. Added backend and frontend tests for the new functionality.
 - **What I changed by hand and why:** I applied the code changes suggested during this ChatGPT session to the member controller, validation request, policy, Vue frontend, and related tests. I did this to complete member account creation and the member management interface while enforcing the required role permissions.
 - **How I checked it works:** `npm.cmd test` passed all 20 frontend tests. `npm.cmd run build` completed successfully. `php artisan test` passed all 104 backend tests (348 assertions). `vendor\bin\pint --test` passed. `git diff --check` passed.
+- **Commit:** `596b795`
+
+---
+
+### Step 93: Connect the Vue dashboard to live API data
+
+- **Date:** 2026-11-29
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```sql
+  Connect the Filipino Club Vue dashboard summary cards to a new authenticated Laravel dashboard API endpoint. Show the active member count, total allocated dues collected excluding donations, and outstanding monthly dues. Admins and Treasurers should see club-wide totals, while Members should see only their own totals. Exclude soft-deleted member profiles and their dues. Add backend feature tests and Vue component tests. Run the frontend tests and production build, the full Laravel test suite, Pint, and git diff --check.
+  ```
+- **What the AI produced:** Added an authenticated `/api/dashboard` endpoint and a DashboardController. The endpoint returns active member count, allocated dues collected, and outstanding dues. Admins and Treasurers receive club-wide totals; Members receive only their own totals. Connected the Vue dashboard cards to the API and added loading-error handling and logout reset behavior. Added five backend tests and two frontend tests.
+- **What I changed by hand and why:** I applied the suggested dashboard API, Vue integration, and tests to connect the dashboard to real application data.
+- **How I checked it works:** `npm.cmd test` passed all 22 frontend tests. `npm.cmd run build` completed successfully. `php artisan test` passed all 109 backend tests (365 assertions). `vendor\bin\pint --test` passed. `git diff --check` passed.
 - **Commit:** Pending
 

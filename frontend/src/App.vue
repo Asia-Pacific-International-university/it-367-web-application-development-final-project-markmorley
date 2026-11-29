@@ -940,6 +940,12 @@ const user = ref(null);
 const members = ref([]);
 const monthlyDues = ref([]);
 const payments = ref([]);
+const dashboardSummary = ref({
+    members_count: 0,
+    dues_collected: '0.00',
+    outstanding_dues: '0.00',
+});
+const dashboardError = ref('');
 const paymentsLoading = ref(false);
 const paymentsError = ref('');
 
@@ -1027,11 +1033,47 @@ const form = reactive({
     password_confirmation: '',
 });
 
-const summaryItems = [
-    { label: 'Members', value: '—', note: 'Dashboard data not connected yet' },
-    { label: 'Dues collected', value: '—', note: 'Dashboard data not connected yet' },
-    { label: 'Outstanding dues', value: '—', note: 'Dashboard data not connected yet' },
-];
+const summaryItems = computed(() => [
+    {
+        label: 'Members',
+        value: String(dashboardSummary.value.members_count),
+        note: dashboardError.value || 'Active member profiles',
+    },
+    {
+        label: 'Dues collected',
+        value: `฿${Number(dashboardSummary.value.dues_collected).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`,
+        note: dashboardError.value || 'Allocated to monthly dues (donations excluded)',
+    },
+    {
+        label: 'Outstanding dues',
+        value: `฿${Number(dashboardSummary.value.outstanding_dues).toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`,
+        note: dashboardError.value || 'Remaining unpaid monthly dues',
+    },
+]);
+
+async function loadDashboard() {
+    dashboardError.value = '';
+
+    try {
+        const response = await api.get('/dashboard');
+        dashboardSummary.value = response.data;
+    } catch (error) {
+        dashboardError.value =
+            error.response?.data?.message ?? 'Unable to load dashboard data.';
+
+        dashboardSummary.value = {
+            members_count: 0,
+            dues_collected: '0.00',
+            outstanding_dues: '0.00',
+        };
+    }
+}
 
 function clearForm() {
     form.name = '';
@@ -1064,6 +1106,7 @@ async function submitAuth() {
         await Promise.all([
             loadMonthlyDues(),
             loadPayments(),
+            loadDashboard(),
         ]);
 
         clearForm();
@@ -1086,6 +1129,12 @@ async function logout() {
 
     sessionStorage.removeItem('auth_token');
     user.value = null;
+    dashboardSummary.value = {
+        members_count: 0,
+        dues_collected: '0.00',
+        outstanding_dues: '0.00',
+    };
+    dashboardError.value = '';
     isRegistering.value = false;
     clearForm();
 }
@@ -1457,6 +1506,7 @@ onMounted(async () => {
         await Promise.all([
             loadMonthlyDues(),
             loadPayments(),
+            loadDashboard(),
         ]);
     } catch {
         sessionStorage.removeItem('auth_token');

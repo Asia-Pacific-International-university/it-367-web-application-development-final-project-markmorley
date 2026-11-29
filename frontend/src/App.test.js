@@ -864,3 +864,86 @@ describe('Member deletion', () => {
         expect(wrapper.text()).toContain('Edit');
     });
 });
+
+describe('Dashboard summary', () => {
+    beforeEach(() => {
+        sessionStorage.clear();
+        vi.clearAllMocks();
+        sessionStorage.setItem('auth_token', 'test-token');
+    });
+
+    it('loads and displays club-wide dashboard figures for an admin', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 1,
+                            name: 'Admin User',
+                            email: 'admin@example.com',
+                            role: 'admin',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/dashboard') {
+                return {
+                    data: {
+                        members_count: 12,
+                        dues_collected: '1500.00',
+                        outstanding_dues: '300.00',
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/dashboard');
+        expect(wrapper.text()).toContain('12');
+        expect(wrapper.text()).toContain('฿1,500.00');
+        expect(wrapper.text()).toContain('฿300.00');
+        expect(wrapper.text()).toContain('Active member profiles');
+    });
+
+    it('loads and displays only the dashboard figures returned for a member', async () => {
+        api.get.mockImplementation(async (endpoint) => {
+            if (endpoint === '/user') {
+                return {
+                    data: {
+                        data: {
+                            id: 2,
+                            name: 'Test Member',
+                            email: 'member@example.com',
+                            role: 'member',
+                        },
+                    },
+                };
+            }
+
+            if (endpoint === '/dashboard') {
+                return {
+                    data: {
+                        members_count: 1,
+                        dues_collected: '30.00',
+                        outstanding_dues: '0.00',
+                    },
+                };
+            }
+
+            return { data: { data: [] } };
+        });
+
+        const wrapper = mount(App);
+        await flushPromises();
+
+        expect(api.get).toHaveBeenCalledWith('/dashboard');
+        expect(wrapper.text()).toContain('1');
+        expect(wrapper.text()).toContain('฿30.00');
+        expect(wrapper.text()).toContain('฿0.00');
+    });
+});
