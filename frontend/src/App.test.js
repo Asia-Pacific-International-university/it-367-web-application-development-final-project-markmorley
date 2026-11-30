@@ -168,7 +168,8 @@ describe('Payment history', () => {
         expect(api.get).toHaveBeenCalledWith('/payments');
         expect(wrapper.text()).toContain('Payment Records');
         expect(wrapper.text()).toContain('Record a Payment');
-        expect(wrapper.find('#payment-student-id').exists()).toBe(true);
+        expect(wrapper.find('#payment-member').exists()).toBe(true);
+        expect(wrapper.find('#payment-student-id').exists()).toBe(false);
     });
 
     it('submits a payment with the expected API fields', async () => {
@@ -221,10 +222,11 @@ describe('Payment history', () => {
         const wrapper = mount(App);
         await flushPromises();
 
-        await wrapper.get('#payment-student-id').setValue('STU001');
+        await wrapper.get('#payment-member').setValue('5');
         await flushPromises();
 
-        expect(wrapper.text()).toContain('Verified member: Test Member');
+        expect(wrapper.text()).toContain('Selected member:');
+        expect(wrapper.text()).toContain('Test Member');
 
         await wrapper.get('#payment-amount').setValue('30');
         await wrapper.get('#payment-method').setValue('cash');
@@ -414,7 +416,7 @@ describe('Member management', () => {
         expect(wrapper.text()).toContain('Member 2');
     });
 
-    it('finds a payment member who is not on the currently loaded page', async () => {
+    it('includes members from later pages in the payment dropdown', async () => {
         api.get.mockImplementation(async (endpoint, config) => {
             if (endpoint === '/user') {
                 return {
@@ -430,7 +432,9 @@ describe('Member management', () => {
             }
 
             if (endpoint === '/members') {
-                if (config?.params?.search) {
+                const page = config?.params?.page ?? 1;
+
+                if (page === 2) {
                     return {
                         data: {
                             data: [{
@@ -439,8 +443,8 @@ describe('Member management', () => {
                                 student_id: 'STU009',
                             }],
                             meta: {
-                                current_page: 1,
-                                last_page: 1,
+                                current_page: 2,
+                                last_page: 2,
                             },
                         },
                     };
@@ -467,17 +471,20 @@ describe('Member management', () => {
         const wrapper = mount(App);
         await flushPromises();
 
-        await wrapper.get('#payment-student-id').setValue('STU009');
+        const paymentDropdown = wrapper.get('#payment-member');
+
+        expect(paymentDropdown.text()).toContain('First Page Member — STU005');
+        expect(paymentDropdown.text()).toContain('Another Member — STU009');
+
+        await paymentDropdown.setValue('9');
         await flushPromises();
 
-        expect(api.get).toHaveBeenCalledWith('/members', {
+        expect(api.get).toHaveBeenCalledWith('/monthly-dues', {
             params: {
-                search: 'STU009',
-                page: 1,
+                member_id: '9',
+                status: 'unpaid',
             },
         });
-
-        expect(wrapper.text()).toContain('Verified member: Another Member');
     });
 });
 

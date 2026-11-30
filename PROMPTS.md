@@ -1804,5 +1804,20 @@
 - **What the AI produced:** Redesigned the authenticated header with Filipino-inspired colors and a club identity. Added role-aware navigation with active-section highlighting, redesigned dashboard summary cards, and added a responsive footer that is hidden on the login page.
 - **What I changed by hand and why:** I adjusted the frontend styling, navigation, and footer in `App.vue`. I added active-section tracking and updated the authentication test assertions to match the redesigned header.
 - **How I checked it works:** Visually checked the header, navigation, dashboard, and footer for Admin, Treasurer, and Member accounts. Confirmed the footer is hidden on the login page. `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully.
+- **Commit:** `0bf4795`
+
+---
+
+### Step 96: Restore the member dropdown in the payment form
+
+- **Date:** 2026-11-30
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Change the Record Payment member selection in the Filipino Club Vue frontend from Student ID text entry back to a dropdown. Display each member's full name and Student ID in the options. Load all member profiles across every pagination page for Admins and Treasurers, both after login and when restoring an authenticated session. When a member is selected, automatically load their unpaid monthly dues. Keep the existing payment API request and permissions unchanged. Update Vue tests to cover the dropdown, members on later pages, and payment submission. Run npm.cmd test, npm.cmd run build, and git diff --check.
+  ```
+- **What the AI produced:** Replaced the Student ID lookup input with a member dropdown displaying each member's full name and Student ID. Added a separate payment member list that retrieves all member profiles across pagination pages. The list loads after login and when restoring an authenticated session. Selecting a member loads their unpaid monthly dues. Kept the existing payment submission API fields unchanged.
+- **What I changed by hand and why:** Updated `frontend/src/App.vue` and `frontend/src/App.test.js` to use the dropdown, remove the previous Student ID lookup behavior, and test member selection and payment submission. I chose the dropdown because it makes selecting a member easier and reduces the chance of entering an incorrect Student ID.
+- **How I checked it works:** `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
 - **Commit:** Pending
 

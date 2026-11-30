@@ -1001,49 +1001,69 @@
 
                     <form class="mt-5 grid gap-4 sm:grid-cols-2" @submit.prevent="createPayment">
                         <div class="sm:col-span-2">
-                            <label for="payment-student-id" class="mb-1 block text-sm font-medium">
-                                Student ID
+                            <label for="payment-member" class="mb-1 block text-sm font-medium">
+                                Select Member
                             </label>
-                            <input
-                                id="payment-student-id"
-                                v-model="paymentForm.student_id"
-                                type="text"
+
+                            <select
+                                id="payment-member"
+                                v-model="paymentForm.member_profile_id"
                                 required
-                                placeholder="Enter the member's student ID"
                                 class="w-full rounded border border-gray-300 px-3 py-2"
-                                @input="findPaymentMember"
+                                :disabled="paymentMembersLoading || paymentMembers.length === 0"
+                                @change="loadMemberUnpaidDues"
                             >
+                                <option value="" disabled>
+                                    {{
+                                        paymentMembersLoading
+                                            ? 'Loading members...'
+                                            : 'Choose a member'
+                                    }}
+                                </option>
+
+                                <option
+                                    v-for="member in paymentMembers"
+                                    :key="member.id"
+                                    :value="String(member.id)"
+                                >
+                                    {{ member.full_name }} — {{ member.student_id }}
+                                </option>
+                            </select>
 
                             <p
-                                v-if="paymentForm.member_profile_id"
-                                class="mt-2 text-sm text-green-700"
-                                role="status"
-                            >
-                                Verified member: {{ paymentMemberName }}
-                            </p>
-
-                            <p
-                                v-else-if="memberLookupLoading"
+                                v-if="paymentMembersLoading"
                                 class="mt-2 text-sm text-gray-600"
                                 role="status"
                             >
-                                Checking Student ID...
+                                Loading members...
                             </p>
 
                             <p
-                                v-else-if="memberLookupError"
+                                v-else-if="paymentMembersError"
                                 class="mt-2 text-sm text-red-700"
                                 role="alert"
                             >
-                                {{ memberLookupError }}
+                                {{ paymentMembersError }}
                             </p>
 
                             <p
-                                v-else-if="paymentForm.student_id"
-                                class="mt-2 text-sm text-red-700"
+                                v-else-if="paymentMembers.length === 0"
+                                class="mt-2 text-sm text-gray-500"
+                            >
+                                No members are available for payment.
+                            </p>
+
+                            <p
+                                v-else-if="paymentForm.member_profile_id"
+                                class="mt-2 text-sm text-green-700"
                                 role="status"
                             >
-                                No matching member found. Please check the Student ID.
+                                Selected member:
+                                {{
+                                    paymentMembers.find(
+                                        (member) => String(member.id) === paymentForm.member_profile_id,
+                                    )?.full_name
+                                }}
                             </p>
                         </div>
 
@@ -1062,7 +1082,7 @@
                                 v-else-if="!paymentForm.member_profile_id"
                                 class="text-sm text-gray-500"
                             >
-                                Enter a valid Student ID to see the member’s unpaid months.
+                                Select a member to see their unpaid monthly dues.
                             </p>
 
                             <p
@@ -1294,6 +1314,9 @@ import api from './api';
 const user = ref(null);
 const activeSection = ref('dashboard-summary');
 const members = ref([]);
+const paymentMembers = ref([]);
+const paymentMembersLoading = ref(false);
+const paymentMembersError = ref('');
 const monthlyDues = ref([]);
 const payments = ref([]);
 const announcements = ref([]);
@@ -1329,13 +1352,9 @@ const memberDuesError = ref('');
 const creatingPayment = ref(false);
 const paymentFormError = ref('');
 const paymentFormSuccess = ref('');
-const paymentMemberName = ref('');
-const memberLookupLoading = ref(false);
-const memberLookupError = ref('');
 
 const paymentForm = reactive({
     member_profile_id: '',
-    student_id: '',
     amount: '',
     payment_date: new Date().getFullYear()
         + '-'
@@ -1618,7 +1637,13 @@ async function submitAuth() {
         const response = await api.post(endpoint, payload);
         sessionStorage.setItem('auth_token', response.data.token);
         user.value = response.data.user;
-        if (canManageMembers.value) await loadMembers();
+
+        if (canManageMembers.value) {
+            await Promise.all([
+                loadMembers(),
+                loadPaymentMembers(),
+            ]);
+        }
 
         await Promise.all([
             loadMonthlyDues(),
@@ -1688,6 +1713,41 @@ async function loadMembers(page = 1) {
             error.response?.data?.message ?? 'Unable to load member profiles. Please try again.';
     } finally {
         membersLoading.value = false;
+    }
+}
+
+async function loadPaymentMembers() {
+    paymentMembersLoading.value = true;
+    paymentMembersError.value = '';
+
+    try {
+        const firstResponse = await api.get('/members', {
+            params: { page: 1 },
+        });
+
+        const allMembers = [...firstResponse.data.data];
+        const lastPage = firstResponse.data.meta.last_page;
+
+        if (lastPage > 1) {
+            const remainingPages = await Promise.all(
+                Array.from({ length: lastPage - 1 }, (_, index) =>
+                    api.get('/members', {
+                        params: { page: index + 2 },
+                    }),
+                ),
+            );
+
+            remainingPages.forEach((response) => {
+                allMembers.push(...response.data.data);
+            });
+        }
+
+        paymentMembers.value = allMembers;
+    } catch {
+        paymentMembersError.value =
+            'Unable to load members for payment selection. Please try again.';
+    } finally {
+        paymentMembersLoading.value = false;
     }
 }
 
@@ -1909,67 +1969,6 @@ async function loadMemberUnpaidDues() {
     }
 }
 
-async function findPaymentMember() {
-    const studentId = paymentForm.student_id.trim().toLowerCase();
-    const exactMatch = (account) =>
-        String(account.student_id ?? '').trim().toLowerCase() === studentId;
-
-    memberLookupLoading.value = false;
-    memberLookupError.value = '';
-    memberUnpaidDues.value = [];
-    paymentForm.monthly_dues_ids = [];
-    memberDuesError.value = '';
-    paymentForm.member_profile_id = '';
-    paymentMemberName.value = '';
-
-    if (!studentId) {
-        memberLookupLoading.value = false;
-        return;
-    }
-
-    let member = members.value.find(exactMatch);
-
-    if (!member) {
-        memberLookupLoading.value = true;
-
-        try {
-            const response = await api.get('/members', {
-                params: {
-                    search: paymentForm.student_id.trim(),
-                    page: 1,
-                },
-            });
-
-            // Ignore an outdated response if the user has typed another ID.
-            if (paymentForm.student_id.trim().toLowerCase() !== studentId) {
-                return;
-            }
-
-            member = response.data.data.find(exactMatch);
-        } catch {
-            if (paymentForm.student_id.trim().toLowerCase() === studentId) {
-                memberLookupError.value = 'Unable to verify the Student ID. Please try again.';
-            }
-
-            return;
-        } finally {
-            if (paymentForm.student_id.trim().toLowerCase() === studentId) {
-                memberLookupLoading.value = false;
-            }
-        }
-    }
-
-    if (paymentForm.student_id.trim().toLowerCase() !== studentId) {
-        return;
-    }
-
-    if (!member) return;
-
-    paymentForm.member_profile_id = String(member.id);
-    paymentMemberName.value = member.full_name ?? '';
-    await loadMemberUnpaidDues();
-}
-
 async function loadPayments() {
     paymentsLoading.value = true;
     paymentsError.value = '';
@@ -2056,7 +2055,13 @@ onMounted(async () => {
     try {
         const response = await api.get('/user');
         user.value = response.data.data ?? response.data;
-        if (canManageMembers.value) await loadMembers();
+
+        if (canManageMembers.value) {
+            await Promise.all([
+                loadMembers(),
+                loadPaymentMembers(),
+            ]);
+        }
 
         await Promise.all([
             loadMonthlyDues(),
