@@ -151,3 +151,9 @@ Payments cannot be edited or deleted. `PUT` and `DELETE` on a payment return 405
 ## Tests
 
 `php artisan test` runs 96 tests covering authentication, announcements, members, donations, reports, monthly dues, payments, the payment service rules, the monthly reminder and the root route. CI runs Pint and the tests on every push.
+
+## Project Demonstration Video
+
+This video demonstrates the Filipino Club Membership and Dues System, including the Laravel backend, API authentication, role-based permissions, member management, monthly dues, payments, donations, and financial reports.
+
+**Video link:** [https://drive.google.com/file/d/129KOhW5b-H7JkvJ-lm7z70BnFKQ2TbwE/view?usp=drive_link](https://drive.google.com/file/d/129KOhW5b-H7JkvJ-lm7z70BnFKQ2TbwE/view?usp=drive_link)
