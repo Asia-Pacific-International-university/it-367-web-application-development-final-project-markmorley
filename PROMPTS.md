@@ -1867,3 +1867,18 @@
 - **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
 - **Commit:** `efcad89`
 
+---
+
+### Step 100: Add the project demonstration video link to the README
+
+- **Date:** 2026-11-30
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Add a Project Demonstration Video section near the bottom of README.md describing the Filipino Club Membership and Dues System demonstration and linking to the supplied Google Drive video. Commit and push the README change to the personal and university repositories.
+  ```
+- **What the AI produced:** Added the project demonstration video description and Google Drive link to `README.md`.
+- **What I changed by hand and why:** I provided the demonstration video link and asked for it to be included in the README so viewers can find the project walkthrough.
+- **How I checked it works:** `git diff --check` passed. The README change was committed and pushed to both remotes.
+- **Commit:** `9880a84`
+
