@@ -1852,3 +1852,18 @@
 - **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
 - **Commit:** `68e166d`
 
+---
+
+### Step 99: Document payment, donation, backend, and event design decisions
+
+- **Date:** 2026-11-30
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Add my design decisions about the Payments and MonthlyDues many-to-many relationship, separating donations from monthly dues, keeping payment allocation logic in the backend, and using a separate EventRegistration model to DECISIONS.md. Commit and push the documentation changes to the personal and university repositories, and record this work in PROMPTS.md.
+  ```
+- **What the AI produced:** Transcribed the user's decision text into Decisions 2–5 in `DECISIONS.md` and added this work to `PROMPTS.md`.
+- **What I changed by hand and why:** I supplied the decision text describing the payment relationships, donation rules, backend allocation, and event registration model so the project's design choices are documented in my own words.
+- **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
+- **Commit:** Pending
+
