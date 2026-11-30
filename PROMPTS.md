@@ -1865,5 +1865,5 @@
 - **What the AI produced:** Transcribed the user's decision text into Decisions 2–5 in `DECISIONS.md` and added this work to `PROMPTS.md`.
 - **What I changed by hand and why:** I supplied the decision text describing the payment relationships, donation rules, backend allocation, and event registration model so the project's design choices are documented in my own words.
 - **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
-- **Commit:** Pending
+- **Commit:** `efcad89`
 
