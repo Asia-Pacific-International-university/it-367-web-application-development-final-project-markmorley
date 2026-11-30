@@ -1850,5 +1850,5 @@
 - **What the AI produced:** Added the user's Role-Based Permissions decision to `DECISIONS.md`, preserving the user's wording, and recorded this documentation change in `PROMPTS.md`.
 - **What I changed by hand and why:** I supplied the decision text and asked for it to be added to the project documentation. I chose these three roles to match the responsibilities of the Admin, Treasurer, and Member users in the Filipino Club.
 - **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
-- **Commit:** Pending
+- **Commit:** `68e166d`
 
