@@ -1819,7 +1819,7 @@
 - **What the AI produced:** Replaced the Student ID lookup input with a member dropdown displaying each member's full name and Student ID. Added a separate payment member list that retrieves all member profiles across pagination pages. The list loads after login and when restoring an authenticated session. Selecting a member loads their unpaid monthly dues. Kept the existing payment submission API fields unchanged.
 - **What I changed by hand and why:** Updated `frontend/src/App.vue` and `frontend/src/App.test.js` to use the dropdown, remove the previous Student ID lookup behavior, and test member selection and payment submission. I chose the dropdown because it makes selecting a member easier and reduces the chance of entering an incorrect Student ID.
 - **How I checked it works:** `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully. `git diff --check` passed.
-- **Commit:** Pending
+- **Commit:** `a295b22`
 
 ---
 
@@ -1835,5 +1835,20 @@
 - **What I changed by hand and why:** I performed the production login and API verification commands in PowerShell using the deployed Render API. I used these checks to confirm that the backend enforces role-based access permissions in the production environment.
 - **How I checked it works:** `php artisan test` passed all 109 backend tests (365 assertions). `vendor\bin\pint --test` passed all 92 PHP files. `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully, transforming 69 modules. `git diff --check` passed. Production Admin, Treasurer, and Member API checks completed with the expected access permissions and restrictions.
 - **Deployment:** The existing Netlify website remains published. A new production deployment is postponed until the Netlify production deployment credits reset on 2026-12-05.
+- **Commit:** `1c34715`
+
+---
+
+### Step 98: Document role-based permissions in DECISIONS.md
+
+- **Date:** 2026-11-30
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Add my Role-Based Permissions decision to DECISIONS.md, then commit and push the documentation changes to the personal and university repositories. Record this work in PROMPTS.md.
+  ```
+- **What the AI produced:** Added the user's Role-Based Permissions decision to `DECISIONS.md`, preserving the user's wording, and recorded this documentation change in `PROMPTS.md`.
+- **What I changed by hand and why:** I supplied the decision text and asked for it to be added to the project documentation. I chose these three roles to match the responsibilities of the Admin, Treasurer, and Member users in the Filipino Club.
+- **How I checked it works:** Reviewed the documentation changes and ran `git diff --check`.
 - **Commit:** Pending
 

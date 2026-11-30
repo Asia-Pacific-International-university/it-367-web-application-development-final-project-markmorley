@@ -8,13 +8,19 @@ Ideas: why a table is split in two, why a relationship is many-to-many, where a 
 
 ---
 
-## 1. _Decision title_
+## 1. Role-Based Permissions
 
 **Decided:**
 
+I decided to use three roles in the system: Admin, Treasurer, and Member. Each role has different permissions that determine what users can view, create, update, and delete. I defined these permissions so the AI could follow my requirements instead of making its own decisions about user access.
+
 **Considered instead:**
 
+I could have allowed all authenticated users to access the same features, or decided permissions separately while developing each feature without having a clear role structure.
+
 **Why:**
+
+I chose role-based permissions because each person has different responsibilities in the Filipino Club. For example, the Treasurer manages payments and financial reports, while Members should only access their own information. Having clear roles makes the system more organized, secure, and consistent.
 
 ## 2. _Decision title_
 
