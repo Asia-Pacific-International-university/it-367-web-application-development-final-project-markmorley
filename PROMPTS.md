@@ -1791,3 +1791,18 @@
 - **How I checked it works:** `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully.
 - **Commit:** `8aefb7d`
 
+---
+
+### Step 95: Redesign the Vue frontend with Filipino-inspired styling
+
+- **Date:** 2026-11-30
+- **Tool:** ChatGPT
+- **Prompt:**
+  ```text
+  Improve the visual design of the Filipino Club Vue frontend using Philippine flag colors: blue, red, yellow, and white. Redesign the authenticated header and dashboard summary cards, add role-aware navigation links with active-section highlighting, and create a responsive footer that is only visible to authenticated users. Keep the existing API integration and role permissions unchanged. Update relevant component tests and run npm.cmd test and npm.cmd run build.
+  ```
+- **What the AI produced:** Redesigned the authenticated header with Filipino-inspired colors and a club identity. Added role-aware navigation with active-section highlighting, redesigned dashboard summary cards, and added a responsive footer that is hidden on the login page.
+- **What I changed by hand and why:** I adjusted the frontend styling, navigation, and footer in `App.vue`. I added active-section tracking and updated the authentication test assertions to match the redesigned header.
+- **How I checked it works:** Visually checked the header, navigation, dashboard, and footer for Admin, Treasurer, and Member accounts. Confirmed the footer is hidden on the login page. `npm.cmd test` passed all 29 frontend tests. `npm.cmd run build` completed successfully.
+- **Commit:** Pending
+

@@ -22,6 +22,10 @@ describe('Authentication', () => {
     it('shows the login form and allows switching to registration', async () => {
         const wrapper = mount(App);
 
+        expect(wrapper.find('header').exists()).toBe(false);
+        expect(wrapper.find('nav[aria-label="Main navigation"]').exists()).toBe(false);
+        expect(wrapper.find('footer').exists()).toBe(false);
+
         expect(wrapper.get('h2').text()).toBe('Log in');
         expect(wrapper.find('input#email').exists()).toBe(true);
         expect(wrapper.find('input#password').exists()).toBe(true);
@@ -58,8 +62,22 @@ describe('Authentication', () => {
             password: 'password123',
         });
         expect(sessionStorage.getItem('auth_token')).toBe('test-token');
-        expect(wrapper.text()).toContain('Welcome, Test Member');
-        expect(wrapper.text()).toContain('Role: member');
+        expect(wrapper.text()).toContain('Welcome back, Test Member!');
+        expect(wrapper.text()).toContain('Signed in as');
+        expect(wrapper.get('header').text()).toContain('Member');
+        expect(wrapper.get('nav[aria-label="Main navigation"]').exists()).toBe(true);
+        expect(wrapper.get('footer').text()).toContain('Filipino Club');
+
+        const navigation = wrapper.get('nav').text();
+
+        expect(navigation).toContain('Dashboard');
+        expect(navigation).toContain('Announcements');
+        expect(navigation).toContain('Monthly Dues');
+        expect(navigation).toContain('Payments');
+
+        expect(navigation).not.toContain('Members');
+        expect(navigation).not.toContain('Create Dues');
+        expect(navigation).not.toContain('Record Payment');
     });
 });
 

@@ -1,26 +1,131 @@
 <template>
-    <main class="min-h-screen bg-gray-100 p-6 text-gray-900 sm:p-8">
+    <main class="min-h-screen scroll-smooth bg-gray-100 p-6 text-gray-900 sm:p-8">
         <div class="mx-auto max-w-6xl">
-            <header class="mb-8 flex flex-wrap items-start justify-between gap-4">
-                <div>
-                    <p class="text-sm font-semibold uppercase tracking-wide text-blue-700">
-                        Filipino Club
-                    </p>
-                    <h1 class="mt-2 text-3xl font-bold">Dues Tracker</h1>
-                    <p class="mt-2 text-gray-600">
-                        Manage members, dues, and payment records.
-                    </p>
+            <header
+                v-if="user"
+                class="relative mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-blue-800 to-blue-700 text-white shadow-xl"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-4xl text-yellow-500 shadow-md"
+                            aria-label="Filipino sun emblem"
+                        >
+                            FC
+                        </div>
+
+                        <div>
+                            <p class="text-sm font-bold uppercase tracking-widest text-yellow-300">
+                                Filipino Club
+                            </p>
+                            <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                                Membership &amp; Dues System
+                            </h1>
+                            <p class="mt-2 text-sm text-blue-100">
+                                Welcome back, {{ user.name }}!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="rounded-xl border border-yellow-300/50 bg-yellow-400/15 px-4 py-2">
+                            <p class="text-xs text-yellow-200">Signed in as</p>
+                            <p class="font-bold capitalize text-white">
+                                {{ user.role === 'admin' ? 'Administrator' : user.role === 'treasurer' ? 'Treasurer' : 'Member' }}
+                            </p>
+                        </div>
+
+                        <button
+                            class="rounded-xl border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white hover:text-blue-900 focus:outline-none focus:ring-2 focus:ring-yellow-300"
+                            type="button"
+                            @click="logout"
+                        >
+                            Log out
+                        </button>
+                    </div>
                 </div>
 
-                <button
-                    v-if="user"
-                    class="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-medium"
-                    type="button"
-                    @click="logout"
-                >
-                    Log out
-                </button>
+                <div class="h-2 bg-gradient-to-r from-red-600 via-yellow-400 to-red-600"></div>
             </header>
+
+            <nav
+                v-if="user"
+                aria-label="Main navigation"
+                class="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
+            >
+                <a
+                    href="#dashboard-summary"
+                    class="rounded-lg px-4 py-2 text-sm font-semibold transition"
+                    :class="activeSection === 'dashboard-summary'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Dashboard
+                </a>
+
+                <a
+                    href="#announcements-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'announcements-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Announcements
+                </a>
+
+                <a
+                    v-if="canManageMembers"
+                    href="#members-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'members-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Members
+                </a>
+
+                <a
+                    href="#dues-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'dues-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Monthly Dues
+                </a>
+
+                <a
+                    v-if="user.role === 'treasurer'"
+                    href="#create-dues-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'create-dues-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Create Dues
+                </a>
+
+                <a
+                    href="#payments-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'payments-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Payments
+                </a>
+
+                <a
+                    v-if="user.role === 'treasurer'"
+                    href="#payment-form-heading"
+                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
+                    :class="activeSection === 'payment-form-heading'
+                        ? 'bg-blue-800 text-white hover:bg-blue-900'
+                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                >
+                    Record Payment
+                </a>
+            </nav>
 
             <section
                 v-if="!user"
@@ -110,12 +215,6 @@
             </section>
 
             <template v-else>
-                <section class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-xl font-semibold">Welcome, {{ user.name }}</h2>
-                    <p class="mt-2 text-gray-600">{{ user.email }}</p>
-                    <p class="mt-1 text-sm text-gray-500">Role: {{ user.role }}</p>
-                </section>
-
                 <!-- Announcements -->
                 <section
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
@@ -840,15 +939,49 @@
                     </div>
                 </section>
 
-                <section aria-label="Dashboard summary" class="grid gap-4 sm:grid-cols-3">
+                <section
+                    id="dashboard-summary"
+                    aria-label="Dashboard summary"
+                    class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                >
                     <article
                         v-for="item in summaryItems"
                         :key="item.label"
-                        class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
+                        class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
                     >
-                        <h2 class="text-sm font-medium text-gray-600">{{ item.label }}</h2>
-                        <p class="mt-3 text-2xl font-bold">{{ item.value }}</p>
-                        <p class="mt-1 text-sm text-gray-500">{{ item.note }}</p>
+                        <div
+                            class="absolute left-0 top-0 h-full w-1.5"
+                            :class="{
+                                'bg-blue-700': item.label === 'Members',
+                                'bg-yellow-400': item.label === 'Dues collected',
+                                'bg-red-600': item.label === 'Outstanding dues'
+                            }"
+                        ></div>
+
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-500">
+                                {{ item.label }}
+                            </h2>
+
+                            <span
+                                class="rounded-full px-3 py-1 text-xs font-bold"
+                                :class="{
+                                    'bg-blue-100 text-blue-800': item.label === 'Members',
+                                    'bg-yellow-100 text-yellow-800': item.label === 'Dues collected',
+                                    'bg-red-100 text-red-800': item.label === 'Outstanding dues'
+                                }"
+                            >
+                                {{ item.label === 'Members' ? 'CLUB' : item.label === 'Dues collected' ? 'INCOME' : 'UNPAID' }}
+                            </span>
+                        </div>
+
+                        <p class="mt-5 text-3xl font-extrabold tracking-tight text-gray-900">
+                            {{ item.value }}
+                        </p>
+
+                        <p class="mt-2 text-sm text-gray-500">
+                            {{ item.note }}
+                        </p>
                     </article>
                 </section>
 
@@ -1127,15 +1260,39 @@
                     </div>
                 </section>
             </template>
+
+            <footer
+                v-if="user"
+                class="mt-12 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-950 via-blue-900 to-blue-800 text-white shadow-lg"
+            >
+                <div class="h-1.5 bg-gradient-to-r from-red-600 via-yellow-400 to-red-600"></div>
+
+                <div class="flex flex-col items-center justify-between gap-4 p-6 text-center sm:flex-row sm:text-left">
+                    <div>
+                        <p class="text-lg font-extrabold tracking-wide">
+                            Filipino Club
+                        </p>
+                        <p class="mt-1 text-sm text-blue-200">
+                            Membership &amp; Dues System
+                        </p>
+                    </div>
+
+                    <p class="text-sm text-blue-200">
+                        © {{ new Date().getFullYear() }} Filipino Club.
+                        All rights reserved.
+                    </p>
+                </div>
+            </footer>
         </div>
     </main>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import api from './api';
 
 const user = ref(null);
+const activeSection = ref('dashboard-summary');
 const members = ref([]);
 const monthlyDues = ref([]);
 const payments = ref([]);
@@ -1867,7 +2024,33 @@ async function createPayment() {
     }
 }
 
+function updateActiveSection() {
+    const sectionIds = [
+        'announcements-heading',
+        'members-heading',
+        'create-dues-heading',
+        'dues-heading',
+        'dashboard-summary',
+        'payment-form-heading',
+        'payments-heading',
+    ];
+
+    const visibleSections = sectionIds
+        .map((id) => document.getElementById(id))
+        .filter((element) => element !== null);
+
+    const currentSection = visibleSections
+        .filter((element) => element.getBoundingClientRect().top <= 180)
+        .at(-1);
+
+    activeSection.value = currentSection?.id
+        ?? visibleSections[0]?.id
+        ?? 'dashboard-summary';
+}
+
 onMounted(async () => {
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+
     if (!sessionStorage.getItem('auth_token')) return;
 
     try {
@@ -1884,5 +2067,9 @@ onMounted(async () => {
     } catch {
         sessionStorage.removeItem('auth_token');
     }
+});
+
+onUnmounted(() => {
+    window.removeEventListener('scroll', updateActiveSection);
 });
 </script>
