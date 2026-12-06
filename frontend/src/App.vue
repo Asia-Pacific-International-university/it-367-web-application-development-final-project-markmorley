@@ -129,55 +129,74 @@
 
             <section
                 v-if="!user"
-                class="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                class="mx-auto max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 transition-shadow duration-300 hover:shadow-2xl hover:shadow-slate-900/15"
             >
-                <h2 class="text-xl font-semibold">
-                    Log in
-                </h2>
-                <p class="mt-2 text-sm text-gray-600">
-                    Contact an administrator if you need an account.
-                </p>
+                <div class="h-1.5 bg-gradient-to-r from-blue-950 via-blue-700 to-yellow-400"></div>
+                <div class="p-7 sm:p-9">
+                    <div class="mb-7 flex items-center gap-4">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 font-black tracking-wide text-blue-800 ring-1 ring-blue-100">FC</div>
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Filipino Club Portal</p>
+                            <h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Log in</h2>
+                        </div>
+                    </div>
+                    <p class="mb-7 text-sm leading-6 text-slate-600">
+                        Welcome back. Enter your account details to continue.
+                        <span class="mt-1 block text-slate-500">Need an account? Contact an administrator.</span>
+                    </p>
 
-                <form class="mt-6 space-y-4" @submit.prevent="submitAuth">
-                    <div>
-                        <label class="mb-1 block text-sm font-medium" for="email">Email</label>
+                    <form class="space-y-5" @submit.prevent="submitAuth">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-slate-700" for="email">Email address</label>
                         <input
                             id="email"
                             v-model.trim="form.email"
                             type="email"
                             autocomplete="email"
                             required
-                            class="w-full rounded border border-gray-300 px-3 py-2"
+                            placeholder="you@example.com"
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
                         >
                     </div>
 
-                    <div>
-                        <label class="mb-1 block text-sm font-medium" for="password">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-slate-700" for="password">
                             Password
                         </label>
-                        <input
-                            id="password"
-                            v-model="form.password"
-                            type="password"
-                            autocomplete="current-password"
-                            required
-                            minlength="8"
-                            class="w-full rounded border border-gray-300 px-3 py-2"
-                        >
+                        <div class="relative">
+                            <input
+                                id="password"
+                                v-model="form.password"
+                                :type="showPassword ? 'text' : 'password'"
+                                autocomplete="current-password"
+                                required
+                                minlength="8"
+                                placeholder="Enter your password"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-4 py-3 pr-20 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                            >
+                            <button type="button" class="absolute inset-y-0 right-3 my-auto rounded-lg px-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 hover:text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-400" :aria-label="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">
+                                {{ showPassword ? 'Hide' : 'Show' }}
+                            </button>
+                        </div>
                     </div>
 
-                    <p v-if="errorMessage" role="alert" class="text-sm text-red-700">
+                    <p v-if="errorMessage" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                         {{ errorMessage }}
                     </p>
 
                     <button
                         type="submit"
                         :disabled="loading"
-                        class="w-full rounded bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                        class="flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-800 to-blue-600 px-4 py-3.5 font-bold text-white shadow-lg shadow-blue-900/20 transition duration-200 hover:-translate-y-0.5 hover:from-blue-900 hover:to-blue-700 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-70"
                     >
+                        <svg v-if="loading" class="mr-2 h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
                         {{ loading ? 'Please wait…' : 'Log in' }}
                     </button>
-                </form>
+                    </form>
+                </div>
             </section>
 
             <template v-else>
@@ -1346,6 +1365,7 @@ const dueForm = reactive({
 });
 
 const loading = ref(false);
+const showPassword = ref(false);
 const membersLoading = ref(false);
 const duesLoading = ref(false);
 const errorMessage = ref('');
