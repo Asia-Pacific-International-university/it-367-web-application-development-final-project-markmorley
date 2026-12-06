@@ -1284,7 +1284,7 @@
                                         {{ payment.member?.full_name ?? 'Unknown member' }}
                                     </p>
                                 </div>
-                                <p class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">
+                                <p class="self-start rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">
                                     Payment #{{ payment.id }}
                                 </p>
                             </div>
