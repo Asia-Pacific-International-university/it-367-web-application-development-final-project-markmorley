@@ -53,78 +53,46 @@
                 aria-label="Main navigation"
                 class="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
             >
-                <a
-                    href="#dashboard-summary"
-                    class="rounded-lg px-4 py-2 text-sm font-semibold transition"
-                    :class="activeSection === 'dashboard-summary'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Dashboard
-                </a>
+                <button
+                    type="button"
+                    class="rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activePage === 'dashboard' ? 'bg-blue-800 text-white shadow-sm' : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                    :aria-current="activePage === 'dashboard' ? 'page' : undefined"
+                    @click="activePage = 'dashboard'"
+                >Dashboard</button>
 
-                <a
-                    href="#announcements-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'announcements-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Announcements
-                </a>
+                <button
+                    type="button"
+                    class="rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activePage === 'announcements' ? 'bg-blue-800 text-white shadow-sm' : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                    :aria-current="activePage === 'announcements' ? 'page' : undefined"
+                    @click="activePage = 'announcements'"
+                >Announcements</button>
 
-                <a
+                <button
                     v-if="canManageMembers"
-                    href="#members-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'members-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Members
-                </a>
+                    type="button"
+                    class="rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activePage === 'members' ? 'bg-blue-800 text-white shadow-sm' : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                    :aria-current="activePage === 'members' ? 'page' : undefined"
+                    @click="activePage = 'members'"
+                >Members</button>
 
-                <a
-                    href="#dues-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'dues-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Monthly Dues
-                </a>
+                <button
+                    type="button"
+                    class="rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activePage === 'dues' ? 'bg-blue-800 text-white shadow-sm' : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                    :aria-current="activePage === 'dues' ? 'page' : undefined"
+                    @click="activePage = 'dues'"
+                >Monthly Dues</button>
 
-                <a
-                    v-if="user.role === 'treasurer'"
-                    href="#create-dues-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'create-dues-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Create Dues
-                </a>
-
-                <a
-                    href="#payments-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'payments-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Payments
-                </a>
-
-                <a
-                    v-if="user.role === 'treasurer'"
-                    href="#payment-form-heading"
-                    class="rounded-lg px-4 py-2 text-sm font-medium transition"
-                    :class="activeSection === 'payment-form-heading'
-                        ? 'bg-blue-800 text-white hover:bg-blue-900'
-                        : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
-                >
-                    Record Payment
-                </a>
+                <button
+                    type="button"
+                    class="rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                    :class="activePage === 'payments' ? 'bg-blue-800 text-white shadow-sm' : 'text-gray-700 hover:bg-yellow-100 hover:text-blue-900'"
+                    :aria-current="activePage === 'payments' ? 'page' : undefined"
+                    @click="activePage = 'payments'"
+                >Payments</button>
             </nav>
 
             <section
@@ -202,6 +170,7 @@
             <template v-else>
                 <!-- Announcements -->
                 <section
+                    v-show="activePage === 'announcements'"
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="announcements-heading"
                 >
@@ -401,6 +370,7 @@
 
                 <section
                     v-if="canManageMembers"
+                    v-show="activePage === 'members'"
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="members-heading"
                 >
@@ -748,6 +718,7 @@
 
                 <section
                     v-if="user.role === 'treasurer'"
+                    v-show="activePage === 'dues'"
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="create-dues-heading"
                 >
@@ -849,6 +820,7 @@
                 </section>
 
                 <section
+                    v-show="activePage === 'dues'"
                     class="mb-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="dues-heading"
                 >
@@ -925,7 +897,15 @@
                     </div>
                 </section>
 
+                <div v-show="activePage === 'dashboard'" class="mb-5">
+                    <h2 class="text-2xl font-bold tracking-tight text-gray-900">Dashboard</h2>
+                    <p class="mt-1 text-sm text-gray-600">
+                        {{ user.role === 'admin' ? 'Club membership and financial overview.' : user.role === 'treasurer' ? 'Dues collection and outstanding balance overview.' : 'Your club membership and dues overview.' }}
+                    </p>
+                </div>
+
                 <section
+                    v-show="activePage === 'dashboard'"
                     id="dashboard-summary"
                     aria-label="Dashboard summary"
                     class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
@@ -974,6 +954,7 @@
                 <!-- Treasurer: Record a payment -->
                 <section
                     v-if="user.role === 'treasurer'"
+                    v-show="activePage === 'payments'"
                     class="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="payment-form-heading"
                 >
@@ -1171,6 +1152,7 @@
 
                 <!-- Payment history -->
                 <section
+                    v-show="activePage === 'payments'"
                     class="mt-8 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
                     aria-labelledby="payments-heading"
                 >
@@ -1294,11 +1276,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import api from './api';
 
 const user = ref(null);
-const activeSection = ref('dashboard-summary');
+const activePage = ref('dashboard');
 const members = ref([]);
 const paymentMembers = ref([]);
 const paymentMembersLoading = ref(false);
@@ -1612,6 +1594,7 @@ async function submitAuth() {
         });
         sessionStorage.setItem('auth_token', response.data.token);
         user.value = response.data.user;
+        activePage.value = 'dashboard';
 
         if (canManageMembers.value) {
             await Promise.all([
@@ -1647,6 +1630,7 @@ async function logout() {
 
     sessionStorage.removeItem('auth_token');
     user.value = null;
+    activePage.value = 'dashboard';
     dashboardSummary.value = {
         members_count: 0,
         dues_collected: '0.00',
@@ -1997,33 +1981,7 @@ async function createPayment() {
     }
 }
 
-function updateActiveSection() {
-    const sectionIds = [
-        'announcements-heading',
-        'members-heading',
-        'create-dues-heading',
-        'dues-heading',
-        'dashboard-summary',
-        'payment-form-heading',
-        'payments-heading',
-    ];
-
-    const visibleSections = sectionIds
-        .map((id) => document.getElementById(id))
-        .filter((element) => element !== null);
-
-    const currentSection = visibleSections
-        .filter((element) => element.getBoundingClientRect().top <= 180)
-        .at(-1);
-
-    activeSection.value = currentSection?.id
-        ?? visibleSections[0]?.id
-        ?? 'dashboard-summary';
-}
-
 onMounted(async () => {
-    window.addEventListener('scroll', updateActiveSection, { passive: true });
-
     if (!sessionStorage.getItem('auth_token')) return;
 
     try {
@@ -2046,9 +2004,5 @@ onMounted(async () => {
     } catch {
         sessionStorage.removeItem('auth_token');
     }
-});
-
-onUnmounted(() => {
-    window.removeEventListener('scroll', updateActiveSection);
 });
 </script>
