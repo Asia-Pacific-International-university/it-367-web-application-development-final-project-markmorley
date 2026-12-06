@@ -975,7 +975,8 @@
                     v-show="activePage === 'dashboard'"
                     id="dashboard-summary"
                     aria-label="Dashboard summary"
-                    class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                    class="grid gap-5 sm:grid-cols-2"
+                    :class="canManageMembers ? 'lg:grid-cols-3' : 'lg:grid-cols-2'"
                 >
                     <article
                         v-for="item in summaryItems"
@@ -1502,7 +1503,7 @@ const summaryItems = computed(() => [
         })}`,
         note: dashboardError.value || 'Remaining unpaid monthly dues',
     },
-]);
+].filter((item) => canManageMembers.value || item.label !== 'Members'));
 
 async function loadDashboard() {
     dashboardError.value = '';
