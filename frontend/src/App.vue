@@ -1229,13 +1229,13 @@
                                 {{ canManageMembers ? 'Payment Records' : 'My Payment History' }}
                             </h2>
                             <p class="mt-1 text-sm text-gray-600">
-                                View payments, monthly dues allocations, and donations.
+                                Each record shows who paid, when and how they paid, and how the amount was split between dues and donations.
                             </p>
                         </div>
 
                         <button
                             type="button"
-                            class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+                            class="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900 focus:outline-none focus:ring-4 focus:ring-blue-100"
                             :disabled="paymentsLoading"
                             @click="loadPayments"
                         >
@@ -1243,31 +1243,34 @@
                         </button>
                     </div>
 
-                    <p v-if="paymentsLoading" class="mt-4 text-sm text-gray-600" role="status">
+                    <p v-if="paymentsLoading" class="mt-6 rounded-xl bg-blue-50 px-4 py-5 text-sm font-medium text-blue-800" role="status">
                         Loading payment history...
                     </p>
 
-                    <p v-else-if="paymentsError" class="mt-4 text-sm text-red-700" role="alert">
+                    <p v-else-if="paymentsError" class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-sm font-medium text-red-700" role="alert">
                         {{ paymentsError }}
                     </p>
 
-                    <p v-else-if="payments.length === 0" class="mt-4 text-sm text-gray-600">
-                        No payment records found.
+                    <p v-else-if="payments.length === 0" class="mt-6 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-600">
+                        No payments yet. Payment records will appear here after a payment is recorded.
                     </p>
 
-                    <div v-else class="mt-4 space-y-4">
+                    <div v-else class="mt-6 space-y-4">
                         <article
                             v-for="payment in payments"
                             :key="payment.id"
-                            class="rounded border border-gray-200 p-4"
+                            class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg"
                         >
+                            <div class="h-1 bg-gradient-to-r from-blue-800 via-blue-600 to-yellow-400"></div>
+                            <div class="p-5 sm:p-6">
                             <div class="flex flex-wrap justify-between gap-2">
                                 <div>
-                                    <p class="font-semibold">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Total payment</p>
+                                    <p class="text-3xl font-extrabold tracking-tight text-gray-900">
                                         {{ formatMoney(payment.amount) }}
                                     </p>
                                     <p class="text-sm text-gray-600">
-                                        {{ payment.payment_date }}
+                                        {{ formatPaymentDate(payment.payment_date) }}
                                         ·
                                         {{ payment.payment_method === 'bank_transfer'
                                             ? 'Bank transfer'
@@ -1275,41 +1278,55 @@
                                     </p>
                                     <p
                                         v-if="canManageMembers"
-                                        class="mt-1 text-sm text-gray-600"
+                                        class="mt-2 text-sm text-gray-700"
                                     >
-                                        Member: {{ payment.member?.full_name ?? 'Unknown member' }}
+                                        <span class="font-semibold">Member:</span>
+                                        {{ payment.member?.full_name ?? 'Unknown member' }}
                                     </p>
                                 </div>
-                                <p class="text-xs text-gray-500">
+                                <p class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">
                                     Payment #{{ payment.id }}
                                 </p>
                             </div>
 
-                            <div class="mt-3 border-t border-gray-100 pt-3">
-                                <p class="text-sm font-medium">Monthly dues allocations</p>
+                            <div class="mt-5 grid gap-4 border-t border-gray-100 pt-5 lg:grid-cols-[minmax(0,1fr)_220px]">
+                            <div class="rounded-xl border border-gray-200 p-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="font-bold text-gray-900">Monthly dues</p>
+                                    <p class="text-sm font-bold text-gray-900">
+                                        Allocated: {{ formatMoney(paymentAllocationTotal(payment)) }}
+                                    </p>
+                                </div>
 
                                 <ul
                                     v-if="payment.monthly_dues?.length"
-                                    class="mt-2 space-y-1 text-sm text-gray-600"
+                                    class="mt-2 divide-y divide-gray-100 text-sm text-gray-600"
                                 >
                                     <li
                                         v-for="due in payment.monthly_dues"
                                         :key="due.id"
-                                        class="flex justify-between gap-2"
+                                        class="flex justify-between gap-2 py-2"
                                     >
                                         <span>{{ monthName(due.month) }} {{ due.year }}</span>
                                         <span>{{ formatMoney(due.allocated_amount) }}</span>
                                     </li>
                                 </ul>
 
-                                <p v-else class="mt-1 text-sm text-gray-500">
-                                    No monthly dues allocation.
+                                <p v-else class="mt-2 text-sm text-gray-500">
+                                    No dues allocation was recorded.
                                 </p>
+                            </div>
 
-                                <p class="mt-3 text-sm">
-                                    Donation:
-                                    <strong>{{ formatMoney(payment.donation?.amount ?? 0) }}</strong>
-                                </p>
+                                <div class="flex flex-col justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
+                                    <p class="text-xs font-bold uppercase tracking-wide text-amber-800">Donation</p>
+                                    <p class="mt-1 text-xl font-extrabold text-amber-950">
+                                        {{ formatMoney(payment.donation?.amount ?? 0) }}
+                                    </p>
+                                    <p class="mt-1 text-xs text-amber-800">
+                                        {{ Number(payment.donation?.amount ?? 0) > 0 ? 'Extra amount saved as a donation' : 'No extra donation' }}
+                                    </p>
+                                </div>
+                            </div>
                             </div>
                         </article>
                     </div>
@@ -1916,6 +1933,23 @@ function monthName(month) {
 
 function formatMoney(amount) {
     return `฿${Number(amount ?? 0).toFixed(2)}`;
+}
+
+function formatPaymentDate(paymentDate) {
+    if (!paymentDate) return 'Date unavailable';
+
+    return new Date(`${paymentDate}T00:00:00`).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    });
+}
+
+function paymentAllocationTotal(payment) {
+    return (payment.monthly_dues ?? []).reduce(
+        (total, due) => total + Number(due.allocated_amount ?? 0),
+        0,
+    );
 }
 
 async function loadMonthlyDues() {

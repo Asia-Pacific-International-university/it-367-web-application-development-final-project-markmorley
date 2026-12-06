@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <linearGradient id="brand" x1="0" x2="1">
+      <stop offset="0" stop-color="#1e3a8a" />
+      <stop offset=".58" stop-color="#2563eb" />
+      <stop offset="1" stop-color="#facc15" />
+    </linearGradient>
+    <linearGradient id="button" x1="0" x2="1">
+      <stop offset="0" stop-color="#1e40af" />
+      <stop offset="1" stop-color="#2563eb" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#0f172a" flood-opacity=".09" />
+    </filter>
+    <style>
+      text { font-family: Inter, Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1440" height="900" fill="#f3f4f6" />
+
+  <rect x="36" y="24" width="1368" height="74" rx="20" fill="#fff" stroke="#e5e7eb" filter="url(#shadow)" />
+  <g font-size="16" font-weight="600" fill="#475569">
+    <text x="68" y="69">Dashboard</text>
+    <text x="218" y="69">Announcements</text>
+    <text x="422" y="69">Members</text>
+    <text x="548" y="69">Monthly Dues</text>
+    <rect x="718" y="39" width="130" height="44" rx="12" fill="#1e40af" />
+    <text x="746" y="67" fill="#fff">Payments</text>
+  </g>
+
+  <rect x="36" y="124" width="1368" height="732" rx="22" fill="#fff" stroke="#e5e7eb" filter="url(#shadow)" />
+  <text x="76" y="178" font-size="28" font-weight="700" fill="#111827">Payment Records</text>
+  <text x="76" y="210" font-size="16" fill="#64748b">See who paid, when and how they paid, and how each amount was split between dues and donations.</text>
+  <rect x="1205" y="151" width="157" height="46" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <text x="1230" y="180" font-size="15" font-weight="600" fill="#334155">Refresh payments</text>
+
+  <rect x="76" y="246" width="1288" height="552" rx="20" fill="#fff" stroke="#e2e8f0" />
+  <path d="M96 246h1248a20 20 0 0 1 20 20v2H76v-2a20 20 0 0 1 20-20z" fill="url(#brand)" />
+  <text x="108" y="300" font-size="12" font-weight="700" letter-spacing="1.5" fill="#64748b">TOTAL PAYMENT</text>
+  <text x="108" y="350" font-size="38" font-weight="800" fill="#111827">&#3647;50.00</text>
+  <text x="108" y="382" font-size="16" font-weight="600" fill="#334155">Member: Demo Member</text>
+  <rect x="1230" y="278" width="104" height="30" rx="15" fill="#eff6ff" stroke="#dbeafe" />
+  <text x="1251" y="298" font-size="12" font-weight="700" fill="#1e40af">Payment #1</text>
+
+  <rect x="108" y="414" width="382" height="92" rx="14" fill="#f8fafc" />
+  <text x="128" y="444" font-size="11" font-weight="700" letter-spacing="1" fill="#64748b">PAYMENT DATE</text>
+  <text x="128" y="476" font-size="17" font-weight="600" fill="#111827">Nov 25, 2026</text>
+  <rect x="506" y="414" width="382" height="92" rx="14" fill="#f8fafc" />
+  <text x="526" y="444" font-size="11" font-weight="700" letter-spacing="1" fill="#64748b">METHOD</text>
+  <text x="526" y="476" font-size="17" font-weight="600" fill="#111827">Cash</text>
+  <rect x="904" y="414" width="430" height="92" rx="14" fill="#f8fafc" />
+  <text x="924" y="444" font-size="11" font-weight="700" letter-spacing="1" fill="#64748b">RECORDED BY</text>
+  <text x="924" y="476" font-size="17" font-weight="600" fill="#111827">Club Treasurer</text>
+
+  <rect x="108" y="530" width="858" height="232" rx="16" fill="#fff" stroke="#e2e8f0" />
+  <text x="132" y="570" font-size="17" font-weight="700" fill="#111827">Monthly dues</text>
+  <text x="802" y="570" font-size="14" font-weight="700" fill="#111827">Allocated: &#3647;30.00</text>
+  <line x1="132" y1="590" x2="942" y2="590" stroke="#e5e7eb" />
+  <text x="132" y="628" font-size="15" fill="#475569">November 2026</text>
+  <text x="852" y="628" font-size="15" font-weight="600" fill="#111827">&#3647;30.00</text>
+  <line x1="132" y1="650" x2="942" y2="650" stroke="#f1f5f9" />
+  <text x="132" y="695" font-size="13" fill="#64748b">Payment applied to the selected month's outstanding dues.</text>
+
+  <rect x="984" y="530" width="350" height="232" rx="16" fill="#fffbeb" stroke="#fde68a" />
+  <text x="1012" y="576" font-size="12" font-weight="700" letter-spacing="1" fill="#92400e">DONATION</text>
+  <text x="1012" y="626" font-size="32" font-weight="800" fill="#451a03">&#3647;20.00</text>
+  <text x="1012" y="659" font-size="13" fill="#92400e">Extra amount saved as a donation</text>
+  <text x="1012" y="699" font-size="12" fill="#a16207">The &#3647;50.00 payment is split</text>
+  <text x="1012" y="719" font-size="12" fill="#a16207">between dues and donation amounts.</text>
+</svg>
