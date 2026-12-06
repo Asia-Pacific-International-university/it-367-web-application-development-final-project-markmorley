@@ -129,7 +129,7 @@
 
             <section
                 v-if="!user"
-                class="max-w-lg rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+                class="mx-auto max-w-lg rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
             >
                 <h2 class="text-xl font-semibold">
                     Log in
