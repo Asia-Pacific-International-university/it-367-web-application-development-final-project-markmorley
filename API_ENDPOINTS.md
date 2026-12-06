@@ -11,7 +11,7 @@ Accept: application/json
 
 **Status key:** Built = implemented and tested. Not built = in the PRD but no route exists.
 
-This list matches `php artisan route:list --path=api` (28 routes). Access for members, donations and reports comes from the tests. Confirm the cells marked *confirm* against the policy files.
+This list matches `php artisan route:list --path=api` (27 routes). Access for members, donations and reports comes from the tests. Confirm the cells marked *confirm* against the policy files.
 
 ## Roles
 
@@ -39,18 +39,17 @@ Index endpoints are paginated, 10 per page, with `data`, `links` and `meta`. Use
 | Method | Endpoint | Access | Purpose | Status |
 | --- | --- | --- | --- | --- |
 | GET | `/up` (no `/api`) | Public | Health check, returns 200 | Built |
-| POST | `/api/register` | Public, 6 per minute per IP | Create a Member account, returns user and token (201) | Built |
 | POST | `/api/login` | Public, 6 per minute per IP | Returns user and token. Wrong credentials return 422 | Built |
 | POST | `/api/logout` | Any logged-in user | Revokes the current token | Built |
 | GET | `/api/user` | Any logged-in user | Current user (`id`, `name`, `email`, `created_at`) | Built |
 
-`POST /api/register` and `POST /api/login` body:
+`POST /api/login` body:
 
 ```json
-{ "name": "Ana Cruz", "email": "ana@example.com", "password": "secret-pass", "password_confirmation": "secret-pass" }
+{ "email": "ana@example.com", "password": "secret-pass" }
 ```
 
-Login needs only `email` and `password`. The role is always `member` on registration and is never read from the request.
+Accounts are created by an administrator through `POST /api/members`. Login accepts `email` and `password` only; there is no public registration endpoint.
 
 ## 2. Announcements (full CRUD)
 
@@ -128,9 +127,9 @@ Validation (422): member must exist, `amount` above 0 with at most 2 decimals, v
 | Method | Endpoint | Access | Purpose | Status |
 | --- | --- | --- | --- | --- |
 | GET | `/api/members` | Admin, Treasurer | List. Options: `search` (name or student ID), `sort` (`full_name`, `created_at`, prefix `-` for descending), `page` | Built |
-| POST | `/api/members` | Admin (*confirm* treasurer) | Create a member profile for an existing member user | Built |
+| POST | `/api/members` | Admin | Create a member account and profile | Built |
 | GET | `/api/members/{member}` | Admin, Treasurer; Member for own profile | View one | Built |
-| PUT | `/api/members/{member}` | Admin (*confirm* treasurer) | Update | Built |
+| PUT | `/api/members/{member}` | Admin, Treasurer | Update profile | Built |
 | DELETE | `/api/members/{member}` | Admin | Soft delete (payments are kept) | Built |
 | GET | `/api/members/{member}/payments` | Admin, Treasurer; Member for own | Nested: one member's payments | Built |
 | GET | `/api/profile` | Any logged-in user | Own profile | Not built (members use `/api/members/{member}` for their own profile) |

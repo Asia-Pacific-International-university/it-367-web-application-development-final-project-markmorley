@@ -15,11 +15,8 @@ use Illuminate\Support\Facades\Route;
 | Run `php artisan route:list --path=api` to see them all.
 */
 
-// Public, rate limited: at most 6 attempts per minute per IP (a security control)
-Route::middleware('throttle:6,1')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
-});
+// Public login is rate limited to at most 6 attempts per minute per IP.
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 
 // Requires "Authorization: Bearer <token>"
 Route::middleware('auth:sanctum')->group(function () {

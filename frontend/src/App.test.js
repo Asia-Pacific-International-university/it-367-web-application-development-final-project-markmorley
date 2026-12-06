@@ -19,7 +19,7 @@ describe('Authentication', () => {
         api.get.mockResolvedValue({ data: { data: [] } });
     });
 
-    it('shows the login form and allows switching to registration', async () => {
+    it('shows login only and directs new users to an administrator', async () => {
         const wrapper = mount(App);
 
         expect(wrapper.find('header').exists()).toBe(false);
@@ -29,12 +29,10 @@ describe('Authentication', () => {
         expect(wrapper.get('h2').text()).toBe('Log in');
         expect(wrapper.find('input#email').exists()).toBe(true);
         expect(wrapper.find('input#password').exists()).toBe(true);
-
-        await wrapper.get('button.underline').trigger('click');
-
-        expect(wrapper.get('h2').text()).toBe('Create a member account');
-        expect(wrapper.find('input#name').exists()).toBe(true);
-        expect(wrapper.find('input#password-confirmation').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Contact an administrator if you need an account.');
+        expect(wrapper.text()).not.toContain('Create a member account');
+        expect(wrapper.find('input#name').exists()).toBe(false);
+        expect(wrapper.find('input#password-confirmation').exists()).toBe(false);
     });
 
     it('stores the token and displays the user after successful login', async () => {

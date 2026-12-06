@@ -23,7 +23,7 @@ class MemberProfilePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(User::ROLE_ADMIN, User::ROLE_TREASURER);
+        return $user->hasRole(User::ROLE_ADMIN);
     }
 
     public function update(User $user, MemberProfile $memberProfile): bool

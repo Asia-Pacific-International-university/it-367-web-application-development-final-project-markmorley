@@ -90,12 +90,11 @@ Payments and monthly dues are linked many-to-many through `payment_monthly_dues`
 
 ## Endpoints
 
-Base path `/api`. 28 API routes (from `php artisan route:list --path=api`). Status: **Built** = implemented and tested.
+Base path `/api`. 27 API routes (from `php artisan route:list --path=api`). Status: **Built** = implemented and tested.
 
 | Method | URL                                 | Auth and role                                      | What it does                                                       | Status                                                                       |
 | ------ | ----------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | GET    | `/up` (no `/api`)                   | none                                               | Health check                                                       | Built                                                                        |
-| POST   | `/api/register`                     | none, 6 per minute                                 | Create a Member account, returns user and token                    | Built                                                                        |
 | POST   | `/api/login`                        | none, 6 per minute                                 | Returns user and token                                             | Built                                                                        |
 | POST   | `/api/logout`                       | any logged-in user                                 | Revokes the current token                                          | Built                                                                        |
 | GET    | `/api/user`                         | any logged-in user                                 | The current user                                                   | Built                                                                        |
@@ -115,9 +114,9 @@ Base path `/api`. 28 API routes (from `php artisan route:list --path=api`). Stat
 | DELETE | `/api/monthly-dues/{monthly_due}`   | treasurer                                          | Delete (blocked if it has payments)                                | Built                                                                        |
 | GET    | `/api/my/monthly-dues`              | any logged-in user                                 | Own dues and status                                                | Built                                                                        |
 | GET    | `/api/members`                      | admin, treasurer                                   | List member profiles                                               | Built                                                                        |
-| POST   | `/api/members`                      | admin (confirm treasurer in `MemberProfilePolicy`) | Create a member profile for an existing member user                | Built                                                                        |
+| POST   | `/api/members`                      | admin                                              | Create a member account and profile                                 | Built                                                                        |
 | GET    | `/api/members/{member}`             | admin, treasurer, member (own profile)             | View one                                                           | Built                                                                        |
-| PUT    | `/api/members/{member}`             | admin (confirm treasurer in `MemberProfilePolicy`) | Update                                                             | Built                                                                        |
+| PUT    | `/api/members/{member}`             | admin, treasurer                                   | Update profile                                                     | Built                                                                        |
 | DELETE | `/api/members/{member}`             | admin                                              | Soft delete                                                        | Built                                                                        |
 | GET    | `/api/members/{member}/payments`    | admin, treasurer, member (own)                     | Nested: a member's payments                                        | Built                                                                        |
 | GET    | `/api/profile`                      | any logged-in user                                 | Own profile                                                        | Not built (a member views their own profile through `/api/members/{member}`) |

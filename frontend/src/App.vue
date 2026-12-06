@@ -132,24 +132,13 @@
                 class="max-w-lg rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
             >
                 <h2 class="text-xl font-semibold">
-                    {{ isRegistering ? 'Create a member account' : 'Log in' }}
+                    Log in
                 </h2>
                 <p class="mt-2 text-sm text-gray-600">
-                    New accounts are registered with the member role.
+                    Contact an administrator if you need an account.
                 </p>
 
                 <form class="mt-6 space-y-4" @submit.prevent="submitAuth">
-                    <div v-if="isRegistering">
-                        <label class="mb-1 block text-sm font-medium" for="name">Name</label>
-                        <input
-                            id="name"
-                            v-model.trim="form.name"
-                            autocomplete="name"
-                            required
-                            class="w-full rounded border border-gray-300 px-3 py-2"
-                        >
-                    </div>
-
                     <div>
                         <label class="mb-1 block text-sm font-medium" for="email">Email</label>
                         <input
@@ -170,22 +159,7 @@
                             id="password"
                             v-model="form.password"
                             type="password"
-                            :autocomplete="isRegistering ? 'new-password' : 'current-password'"
-                            required
-                            minlength="8"
-                            class="w-full rounded border border-gray-300 px-3 py-2"
-                        >
-                    </div>
-
-                    <div v-if="isRegistering">
-                        <label class="mb-1 block text-sm font-medium" for="password-confirmation">
-                            Confirm password
-                        </label>
-                        <input
-                            id="password-confirmation"
-                            v-model="form.password_confirmation"
-                            type="password"
-                            autocomplete="new-password"
+                            autocomplete="current-password"
                             required
                             minlength="8"
                             class="w-full rounded border border-gray-300 px-3 py-2"
@@ -201,17 +175,9 @@
                         :disabled="loading"
                         class="w-full rounded bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-60"
                     >
-                        {{ loading ? 'Please wait…' : (isRegistering ? 'Register' : 'Log in') }}
+                        {{ loading ? 'Please wait…' : 'Log in' }}
                     </button>
                 </form>
-
-                <button
-                    class="mt-4 text-sm font-medium text-blue-700 underline"
-                    type="button"
-                    @click="toggleAuthMode"
-                >
-                    {{ isRegistering ? 'Already have an account? Log in' : 'Create a member account' }}
-                </button>
             </section>
 
             <template v-else>
@@ -438,6 +404,7 @@
                     </div>
 
                     <form
+                        v-if="user.role === 'admin'"
                         class="mt-5 grid gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2"
                         @submit.prevent="createMember"
                     >
@@ -1378,7 +1345,6 @@ const dueForm = reactive({
     required_amount: 30,
 });
 
-const isRegistering = ref(false);
 const loading = ref(false);
 const membersLoading = ref(false);
 const duesLoading = ref(false);
@@ -1419,10 +1385,8 @@ const memberForm = reactive({
 });
 
 const form = reactive({
-    name: '',
     email: '',
     password: '',
-    password_confirmation: '',
 });
 
 const summaryItems = computed(() => [
@@ -1612,16 +1576,9 @@ async function deleteAnnouncement(announcement) {
 }
 
 function clearForm() {
-    form.name = '';
     form.email = '';
     form.password = '';
-    form.password_confirmation = '';
     errorMessage.value = '';
-}
-
-function toggleAuthMode() {
-    isRegistering.value = !isRegistering.value;
-    clearForm();
 }
 
 async function submitAuth() {
@@ -1629,12 +1586,10 @@ async function submitAuth() {
     errorMessage.value = '';
 
     try {
-        const endpoint = isRegistering.value ? '/register' : '/login';
-        const payload = isRegistering.value
-            ? { ...form }
-            : { email: form.email, password: form.password };
-
-        const response = await api.post(endpoint, payload);
+        const response = await api.post('/login', {
+            email: form.email,
+            password: form.password,
+        });
         sessionStorage.setItem('auth_token', response.data.token);
         user.value = response.data.user;
 
@@ -1689,7 +1644,6 @@ async function logout() {
     savingAnnouncement.value = false;
     announcementFormSuccess.value = '';
     resetAnnouncementForm();
-    isRegistering.value = false;
     clearForm();
 }
 

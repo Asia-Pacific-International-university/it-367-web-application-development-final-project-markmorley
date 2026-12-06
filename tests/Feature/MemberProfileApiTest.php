@@ -217,7 +217,7 @@ class MemberProfileApiTest extends TestCase
         $this->assertTrue(Hash::check('MemberPass123', $user->password));
     }
 
-    public function test_treasurer_can_create_a_member_account_and_profile(): void
+    public function test_treasurer_cannot_create_a_member_account_or_profile(): void
     {
         $this->actingAsTreasurer();
 
@@ -228,16 +228,13 @@ class MemberProfileApiTest extends TestCase
             'phone' => '0800000001',
             'password' => 'MemberPass123',
             'password_confirmation' => 'MemberPass123',
-        ])
-            ->assertCreated()
-            ->assertJsonPath('data.full_name', 'Treasurer Created Member');
+        ])->assertForbidden();
 
-        $this->assertDatabaseHas('users', [
+        $this->assertDatabaseMissing('users', [
             'email' => 'treasurercreated@example.com',
-            'role' => User::ROLE_MEMBER,
         ]);
 
-        $this->assertDatabaseHas('member_profiles', [
+        $this->assertDatabaseMissing('member_profiles', [
             'student_id' => 'TEST-002',
         ]);
     }

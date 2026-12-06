@@ -205,21 +205,18 @@ The system will use a Laravel 12 REST API to handle communication between the Vu
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/api/register` | Public | Create a new account with the Member role and return an access token. Body: `name`, `email`, `password`, `password_confirmation`. The role is always set to `member` by the backend and is never read from the request. |
 | POST | `/api/login` | Public | Authenticate a user and return an access token. |
 | POST | `/api/logout` | Authenticated users | Log out the current user and revoke their token. |
 | GET | `/api/user` | Authenticated users | Return the current user's account information and role. |
 
-Registration and login are rate limited to 6 attempts per minute per IP address. Officer and treasurer accounts are not created through registration. They are created by seeding only.
-
-Newly registered members do not automatically receive a MemberProfile; an officer or treasurer must create one before member-specific dues or payment records can be associated with the account.
+Login is rate limited to 6 attempts per minute per IP address. Admins create member accounts and profiles through member management; there is no public registration endpoint.
 
 ### 6.2 Member Management Endpoints (full CRUD)
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/members` | Admin, Treasurer | List members, paginated, with search and sort. |
-| POST | `/api/members` | Admin, Treasurer | Create a member account and profile. |
+| POST | `/api/members` | Admin | Create a member account and profile. |
 | GET | `/api/members/{member}` | Admin, Treasurer | View one member. |
 | PUT | `/api/members/{member}` | Admin, Treasurer | Update a member. |
 | DELETE | `/api/members/{member}` | Admin | Soft delete a member. Their payments are kept. |
@@ -302,7 +299,7 @@ The router sends a user without a token to the login page. A user who opens a sc
 
 | # | Screen | Who sees it | API calls | What it shows and does |
 | --- | --- | --- | --- | --- |
-| 1 | Login and register | Everyone, logged out | `POST /api/login`, `POST /api/register` | Email and password form. Shows the server's error message under the field at fault. After login, goes to the user's home screen. |
+| 1 | Login | Everyone, logged out | `POST /api/login` | Email and password form. Users who need an account contact an administrator. Shows the server's error message under the field at fault. After login, goes to the user's home screen. |
 | 2 | Dashboard | Admin, Treasurer | `GET /api/monthly-dues`, `GET /api/payments`, `GET /api/announcements` | Counts of paid and unpaid members for the current month, the total collected, and the latest announcements. |
 | 3 | Member list | Admin, Treasurer | `GET /api/members` | Table of members, 10 per page, with a search box and previous and next buttons. A button opens the member form. |
 | 4 | Member form | Admin, Treasurer | `POST /api/members`, `PUT /api/members/{id}` | Create or edit a member. Validation errors appear beside each field. |

@@ -11,30 +11,16 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_user_can_register_and_receives_a_token(): void
+    public function test_public_registration_is_not_available(): void
     {
-        $response = $this->postJson('/api/register', [
+        $this->postJson('/api/register', [
             'name' => 'Ada Lovelace',
             'email' => 'ada@example.com',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ]);
+        ])->assertNotFound();
 
-        $response->assertCreated()
-            ->assertJsonStructure(['user' => ['id', 'name', 'email'], 'token'])
-            ->assertJsonMissingPath('user.password');
-
-        $this->assertDatabaseHas('users', ['email' => 'ada@example.com']);
-    }
-
-    public function test_registration_validates_input(): void
-    {
-        $this->postJson('/api/register', [
-            'name' => '',
-            'email' => 'not-an-email',
-            'password' => 'short',
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'email', 'password']);
+        $this->assertDatabaseMissing('users', ['email' => 'ada@example.com']);
     }
 
     public function test_a_user_can_log_in_with_correct_credentials(): void

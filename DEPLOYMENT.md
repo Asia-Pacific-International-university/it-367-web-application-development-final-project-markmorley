@@ -38,7 +38,7 @@ _Names only, never values._
 | `APP_DEBUG=false`, `APP_ENV=production` | These are the required Render production settings. Confirm their actual values in the Render service dashboard; they cannot be verified from the repository. | Prevents detailed debugging information from being exposed to users. |
 | HTTPS only | The deployed API uses its Render HTTPS URL, and Netlify serves the frontend over HTTPS. | Protects information transferred between the browser and API. |
 | CORS limited to the frontend | `config/cors.php` reads `CORS_ALLOWED_ORIGINS`; set it in Render to the Netlify origin. The code fallback is `*`, so verify the deployed value. | Restricts which browser origins can read API responses. |
-| Rate limiting | `routes/api.php` applies `throttle:6,1` to registration and login (six attempts per minute per IP). Other API routes do not have an explicit throttle in this route file. | Slows repeated attempts against account creation and login. |
+| Rate limiting | `routes/api.php` applies `throttle:6,1` to login (six attempts per minute per IP). Other API routes do not have an explicit throttle in this route file. | Slows repeated login attempts. |
 | Token expiry and logout revocation | `config/sanctum.php` sets a default token expiration of 1440 minutes (24 hours), configurable with `SANCTUM_EXPIRATION`. `AuthController::logout` also revokes the token used for that request. Verify that Render has not overridden the default. | Limits how long a bearer token can be used and invalidates it when the user logs out. |
 | No sensitive fields in responses | API resources such as `UserResource` explicitly choose response fields and omit password and authentication secrets. | Protects private account information. |
 
