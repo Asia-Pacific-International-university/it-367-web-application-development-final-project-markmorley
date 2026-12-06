@@ -844,6 +844,73 @@
                         </button>
                     </div>
 
+                    <form
+                        class="mt-5 grid gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2 lg:grid-cols-4"
+                        @submit.prevent="loadMonthlyDues"
+                    >
+                        <div>
+                            <label for="dues-filter-month" class="mb-1 block text-sm font-medium text-gray-700">
+                                Month
+                            </label>
+                            <select
+                                id="dues-filter-month"
+                                v-model="duesFilters.month"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
+                            >
+                                <option value="">All months</option>
+                                <option v-for="month in 12" :key="month" :value="String(month)">
+                                    {{ monthName(month) }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="dues-filter-year" class="mb-1 block text-sm font-medium text-gray-700">
+                                Year
+                            </label>
+                            <input
+                                id="dues-filter-year"
+                                v-model="duesFilters.year"
+                                type="number"
+                                min="2000"
+                                max="2100"
+                                placeholder="Any year"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
+                            >
+                        </div>
+
+                        <div v-if="canManageMembers">
+                            <label for="dues-filter-member" class="mb-1 block text-sm font-medium text-gray-700">
+                                Member
+                            </label>
+                            <input
+                                id="dues-filter-member"
+                                v-model.trim="duesFilters.search"
+                                type="search"
+                                placeholder="Name or student ID"
+                                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
+                            >
+                        </div>
+
+                        <div class="flex items-end gap-2">
+                            <button
+                                type="submit"
+                                :disabled="duesLoading"
+                                class="rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white transition hover:bg-blue-900 disabled:opacity-60"
+                            >
+                                {{ duesLoading ? 'Searching...' : 'Search' }}
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="duesLoading"
+                                class="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-100 disabled:opacity-60"
+                                @click="clearDuesFilters"
+                            >
+                                Clear
+                            </button>
+                        </div>
+                    </form>
+
                     <p v-if="duesLoading" class="mt-4 text-sm text-gray-600" role="status">
                         Loading monthly dues...
                     </p>
@@ -1350,6 +1417,11 @@ const loading = ref(false);
 const showPassword = ref(false);
 const membersLoading = ref(false);
 const duesLoading = ref(false);
+const duesFilters = reactive({
+    month: '',
+    year: '',
+    search: '',
+});
 const errorMessage = ref('');
 const membersError = ref('');
 const duesError = ref('');
@@ -1854,8 +1926,15 @@ async function loadMonthlyDues() {
         const endpoint = canManageMembers.value
             ? '/monthly-dues'
             : '/my/monthly-dues';
+        const params = {};
 
-        const response = await api.get(endpoint);
+        if (duesFilters.month) params.month = Number(duesFilters.month);
+        if (duesFilters.year) params.year = Number(duesFilters.year);
+        if (canManageMembers.value && duesFilters.search) {
+            params.search = duesFilters.search;
+        }
+
+        const response = await api.get(endpoint, { params });
         monthlyDues.value = response.data.data;
     } catch (error) {
         duesError.value =
@@ -1864,6 +1943,14 @@ async function loadMonthlyDues() {
     } finally {
         duesLoading.value = false;
     }
+}
+
+async function clearDuesFilters() {
+    duesFilters.month = '';
+    duesFilters.year = '';
+    duesFilters.search = '';
+
+    await loadMonthlyDues();
 }
 
 async function createMonthlyDue() {

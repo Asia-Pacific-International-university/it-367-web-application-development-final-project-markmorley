@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreMonthlyDuesRequest;
 use App\Http\Requests\UpdateMonthlyDuesRequest;
 use App\Http\Resources\MonthlyDuesResource;
+use App\Models\MemberProfile;
 use App\Models\MonthlyDues;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -28,6 +29,7 @@ class MonthlyDuesController extends Controller
             'month' => ['sometimes', 'integer', 'between:1,12'],
             'year' => ['sometimes', 'integer'],
             'member_id' => ['sometimes', 'integer'],
+            'search' => ['sometimes', 'string', 'max:255'],
             'status' => ['sometimes', Rule::in(['paid', 'unpaid'])],
         ]);
 
@@ -36,13 +38,19 @@ class MonthlyDuesController extends Controller
             ->when(array_key_exists('month', $filters), fn ($q) => $q->where('month', $filters['month']))
             ->when(array_key_exists('year', $filters), fn ($q) => $q->where('year', $filters['year']))
             ->when(array_key_exists('member_id', $filters), fn ($q) => $q->where('member_profile_id', $filters['member_id']))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->whereHas('memberProfile', function ($memberQuery) use ($search) {
+                $memberQuery->where('full_name', 'like', "%{$search}%")
+                    ->orWhere('student_id', 'like', "%{$search}%");
+            }))
             ->when($filters['status'] ?? null, function ($q, $status) {
                 $operator = $status === 'paid' ? '>=' : '<';
                 $q->whereRaw(self::ALLOCATED_SQL." {$operator} monthly_dues.required_amount");
             })
             ->orderByDesc('year')
             ->orderByDesc('month')
-            ->orderByDesc('id');
+            ->orderBy(MemberProfile::select('full_name')
+                ->whereColumn('member_profiles.id', 'monthly_dues.member_profile_id'))
+            ->orderBy('monthly_dues.id');
 
         return MonthlyDuesResource::collection($query->paginate(10)->withQueryString());
     }
@@ -92,14 +100,22 @@ class MonthlyDuesController extends Controller
 
     public function mine(Request $request): AnonymousResourceCollection
     {
+        $filters = $request->validate([
+            'month' => ['sometimes', 'integer', 'between:1,12'],
+            'year' => ['sometimes', 'integer'],
+        ]);
+
         $profileId = $request->user()->memberProfile()->value('id');
 
         $dues = MonthlyDues::with('memberProfile')
             ->withSum('payments as allocated_total', self::ALLOCATED)
             ->where('member_profile_id', $profileId ?? 0)
+            ->when(array_key_exists('month', $filters), fn ($q) => $q->where('month', $filters['month']))
+            ->when(array_key_exists('year', $filters), fn ($q) => $q->where('year', $filters['year']))
             ->orderByDesc('year')
             ->orderByDesc('month')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return MonthlyDuesResource::collection($dues);
     }

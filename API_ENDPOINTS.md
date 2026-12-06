@@ -139,12 +139,12 @@ Validation (422): member must exist, `amount` above 0 with at most 2 decimals, v
 
 | Method | Endpoint | Access | Purpose | Status |
 | --- | --- | --- | --- | --- |
-| GET | `/api/monthly-dues` | Admin, Treasurer | List with paid or unpaid status. Options: `month`, `year`, `status` (`paid` or `unpaid`), `member_id`, `page` | Built |
+| GET | `/api/monthly-dues` | Admin, Treasurer | List ordered by year/month newest first, then member name. Options: `month`, `year`, `status` (`paid` or `unpaid`), `member_id`, `search` (member name or student ID), `page` | Built |
 | POST | `/api/monthly-dues` | Treasurer | Create a month for a member. A repeated member, month and year returns 422 | Built |
 | GET | `/api/monthly-dues/{monthly_due}` | Admin, Treasurer | View one with its payments and allocated amounts | Built |
 | PUT | `/api/monthly-dues/{monthly_due}` | Treasurer | Change the required amount | Built |
 | DELETE | `/api/monthly-dues/{monthly_due}` | Treasurer | Delete. Blocked with 422 if any payment is allocated to it | Built |
-| GET | `/api/my/monthly-dues` | Any logged-in user | Own dues and paid status | Built |
+| GET | `/api/my/monthly-dues` | Any logged-in user | Own dues and paid status. Options: `month`, `year`, `page` | Built |
 
 A month is **paid** when its allocated amounts add up to 30 or more, and **unpaid** otherwise.
 
